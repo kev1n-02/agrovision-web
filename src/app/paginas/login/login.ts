@@ -25,13 +25,13 @@ export class Login {
 
   readonly cargando = signal(false);
   readonly verContrasena = signal(false);
+  /** Muestra la explicación de "¿Olvidó su contraseña?" (la restablece el administrador). */
+  readonly ayudaClave = signal(false);
   readonly errorGeneral = signal<string | null>(null);
   readonly erroresServidor = signal<Partial<Record<Campo, string>>>({});
 
-  /** Aviso cuando la API cerró la sesión (token vencido o usuario desactivado). */
-  readonly aviso = this.ruta.snapshot.queryParamMap.get('motivo') === 'expirada'
-    ? 'Su sesión terminó. Inicie sesión nuevamente.'
-    : null;
+  /** Aviso cuando la sesión se cerró sola (token vencido, usuario desactivado o inactividad). */
+  readonly aviso = this.textoAviso(this.ruta.snapshot.queryParamMap.get('motivo'));
 
   readonly formulario = this.fb.group({
     correo: ['', [Validators.required, Validators.email]],
@@ -43,6 +43,12 @@ export class Login {
     if (this.auth.haySesion()) {
       this.router.navigate(['/inicio']);
     }
+  }
+
+  private textoAviso(motivo: string | null): string | null {
+    if (motivo === 'expirada') return 'Su sesión terminó. Inicie sesión nuevamente.';
+    if (motivo === 'inactividad') return 'Su sesión se cerró tras 30 minutos sin actividad. Inicie sesión nuevamente.';
+    return null;
   }
 
   /** Mensaje de error de un campo: primero el del navegador, luego el de la API. */
@@ -66,7 +72,8 @@ export class Login {
 
     const { correo, contrasena } = this.formulario.getRawValue();
     this.auth.iniciarSesion(correo.trim(), contrasena).subscribe({
-      next: () => this.router.navigate(['/inicio']),
+      // Con contraseña temporal, primero debe cambiarla.
+      next: (usuario) => this.router.navigate([usuario.debeCambiarContrasena ? '/cambiar-contrasena' : '/inicio']),
       error: (error) => {
         const detalle = leerError(error);
         this.errorGeneral.set(detalle.mensaje);

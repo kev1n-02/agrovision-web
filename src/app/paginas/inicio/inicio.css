@@ -1,203 +1,199 @@
+/* =====================================================================
+   Inicio: estilo de panel claro.
+   Tarjetas blancas redondeadas, íconos en círculos de color suave y
+   cifras grandes. El color de los íconos solo decora: cada tarjeta
+   tiene su título escrito.
+   ===================================================================== */
+
+/* ---------- Encabezado ---------- */
 .encabezado {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
   justify-content: space-between;
-  gap: 1rem;
+  gap: 1rem 1.5rem;
   margin-bottom: 1.5rem;
 }
-
-h1 {
-  font-size: 1.85rem;
+.encabezado h1 {
+  font-family: var(--fuente-titulos);
+  font-size: 1.9rem;
   font-weight: 700;
-  letter-spacing: -.015em;
+  letter-spacing: -.02em;
   margin: 0 0 .2rem;
 }
-
 .subtitulo { color: var(--agv-tenue); margin: 0; }
+.encabezado-acciones { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; }
 
-h2 {
-  font-size: 1.15rem;
-  font-weight: 700;
-  margin: 0 0 .9rem;
+/* Clima actual del sensor */
+.chip-clima {
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+  padding: .55rem .9rem;
+  background: #fff;
+  border: 1px solid var(--agv-borde);
+  border-radius: .8rem;
+  color: var(--agv-corteza);
+  text-decoration: none;
+  box-shadow: var(--agv-sombra);
 }
+.chip-clima .bi { font-size: 1.35rem; color: #d99a06; }
+.chip-clima:hover { border-color: #cfd5dd; color: var(--agv-corteza); }
+.chip-clima-lugar { color: var(--agv-tenue); font-size: .82rem; padding-left: .6rem; border-left: 1px solid var(--agv-borde); }
+
+/* Selector de periodo (botones unidos) */
+.periodo { display: inline-flex; background: #fff; border: 1px solid var(--agv-borde); border-radius: .8rem; padding: .25rem; box-shadow: var(--agv-sombra); }
+.periodo button { border: 0; background: none; padding: .45rem .85rem; border-radius: .6rem; color: var(--agv-tenue); font-weight: 600; font-size: .9rem; }
+.periodo button:hover { color: var(--agv-corteza); }
+.periodo button.elegido { background: var(--agv-hoja); color: #fff; }
 
 .estado-carga { color: var(--agv-tenue); }
 
-/* ---------- 1. Por atender: el bloque principal de la página ---------- */
-.atender {
-  background: #fff;
-  border: 1px solid var(--agv-borde);
-  border-left: 6px solid var(--agv-manzana);
-  border-radius: .6rem;
-  padding: 1.25rem 1.4rem;
+/* ---------- Íconos en círculo de color suave ---------- */
+.icono-insignia {
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 1.2rem;
+  flex: none;
+}
+.icono-insignia.pequeno { width: 2.1rem; height: 2.1rem; font-size: 1rem; }
+.icono-insignia.verde { background: #e8f5ec; color: #18873e; }
+.icono-insignia.ambar { background: #fdf3dc; color: #a16207; }
+.icono-insignia.morado { background: #f1ecfd; color: #6d3fd6; }
+.icono-insignia.azul { background: #e5f1fb; color: #1b6fb5; }
+
+/* ---------- Riesgo por clima ---------- */
+.riesgos {
+  background: #fffaf0;
+  border: 1px solid #f1dfb4;
+  border-radius: var(--agv-radio);
+  padding: 1.1rem 1.25rem;
   margin-bottom: 1.5rem;
 }
-
-.atender.al-dia {
-  border-left-color: var(--agv-hoja);
-  background: var(--agv-hoja-clara);
+.riesgos-cabecera { display: flex; align-items: flex-start; gap: .9rem; flex-wrap: wrap; }
+.riesgos-cabecera h2 { font-size: 1.05rem; font-weight: 700; margin: 0 0 .1rem; color: #7a4a05; }
+.riesgos-cabecera p { color: #7a5a1c; font-size: .9rem; }
+.riesgos-lista { list-style: none; padding: 0; margin: .85rem 0 0; display: grid; gap: .5rem; }
+.riesgos-lista li {
+  display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+  background: #fff; border: 1px solid #f1dfb4; border-radius: .7rem; padding: .65rem .85rem; font-size: .93rem;
 }
 
-.contador {
-  display: inline-grid;
-  place-items: center;
-  min-width: 1.7rem;
-  height: 1.7rem;
-  margin-left: .4rem;
-  border-radius: 999px;
-  background: var(--agv-manzana);
-  color: #fff;
-  font-size: .9rem;
-}
-
-.alertas {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-}
-
-.alertas li {
-  display: flex;
-  gap: .75rem;
-  align-items: flex-start;
-  padding: .6rem 0;
-  border-top: 1px solid var(--agv-borde);
-  line-height: 1.4;
-}
-
-.alertas li:first-child { border-top: 0; padding-top: 0; }
-.alertas .bi { color: var(--agv-manzana); font-size: 1.15rem; margin-top: .05rem; }
-.alertas .informativa .bi { color: var(--agv-polen); }
-
-/* ---------- 2. Cifras: una franja con divisiones, no tarjetas sueltas ---------- */
-.cifras {
+/* ---------- Tarjetas de cifras ---------- */
+.tarjetas {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1.25rem;
+  margin-bottom: 1.5rem;
+}
+.tarjeta {
   background: #fff;
   border: 1px solid var(--agv-borde);
-  border-radius: .6rem;
-  margin: 0 0 2rem;
-  overflow: hidden;
-  transition: opacity .2s;
+  border-radius: var(--agv-radio);
+  box-shadow: var(--agv-sombra);
+  padding: 1.25rem 1.35rem;
 }
-
-.cifras.actualizando { opacity: .55; }
-
-.cifras > div {
-  padding: .9rem 1.1rem;
-  border-right: 1px solid var(--agv-borde);
-  border-bottom: 1px solid var(--agv-borde);
-  margin-right: -1px;   /* evita doble línea en el borde derecho */
-  margin-bottom: -1px;
-}
-
-.cifras dt {
-  font-weight: 400;
-  font-size: .88rem;
-  color: var(--agv-tenue);
-}
-
-.cifras dd {
-  margin: .15rem 0 0;
+.tarjeta-cabeza { display: flex; justify-content: space-between; align-items: flex-start; gap: .5rem; }
+.tarjeta h2 { font-size: .98rem; font-weight: 600; color: var(--agv-corteza); margin: .2rem 0 0; }
+.tarjeta-cifra {
   font-size: 2rem;
   font-weight: 700;
-  line-height: 1.1;
+  letter-spacing: -.02em;
+  margin: .35rem 0 .15rem;
   font-variant-numeric: tabular-nums;
 }
+.tarjeta-cifra small { font-size: 1rem; font-weight: 600; color: var(--agv-tenue); letter-spacing: 0; }
+.tarjeta-nota { color: var(--agv-tenue); font-size: .86rem; margin: 0; }
+.tarjeta-nota strong { color: var(--agv-corteza); }
 
-.cifras .urgente dd { color: var(--agv-manzana); }
+/* ---------- Filas de secciones ---------- */
+.fila { display: grid; gap: 1.25rem; margin-bottom: 1.5rem; }
+.fila-2-1 { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
 
-/* ---------- 3 y 4. Dos columnas en pantallas anchas ---------- */
-.columnas {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 2.5rem;
-  margin-bottom: 2rem;
-}
-
-.vacio { color: var(--agv-tenue); max-width: 46ch; }
-
-.punto {
-  display: inline-block;
-  width: .7rem;
-  height: .7rem;
-  border-radius: 50%;
-  margin-right: .5rem;
-  flex-shrink: 0;
-}
-
-.distribucion { list-style: none; padding: 0; margin: 0; }
-.distribucion li { margin-bottom: .9rem; }
-
-.distribucion-texto {
+.seccion { padding: 1.35rem 1.5rem; margin-bottom: 1.5rem; }
+.fila .seccion { margin-bottom: 0; }
+.seccion-cabecera {
   display: flex;
+  align-items: center;
   justify-content: space-between;
-  gap: 1rem;
-  margin-bottom: .3rem;
+  gap: .75rem;
+  flex-wrap: wrap;
+  margin-bottom: 1.1rem;
+}
+.seccion-cabecera h2 { font-size: 1.12rem; font-weight: 700; letter-spacing: -.01em; margin: 0; display: flex; align-items: center; gap: .5rem; }
+.secundario { color: var(--agv-tenue); }
+.vacio { color: var(--agv-tenue); margin: 0; }
+.contador {
+  display: inline-grid; place-items: center; min-width: 1.6rem; height: 1.6rem; padding: 0 .45rem;
+  border-radius: 999px; background: var(--agv-hoja-clara); color: var(--agv-hoja); font-size: .82rem; font-weight: 700;
 }
 
-.barra {
-  height: .7rem;
-  background: #e6e9e1;
-  border-radius: 999px;
-  overflow: hidden;
-}
-
-.relleno { height: 100%; border-radius: inherit; min-width: .7rem; }
-
-.nota { margin: .4rem 0 0; color: var(--agv-tenue); }
-
+/* ---------- Últimos diagnósticos ---------- */
 .ultimos { list-style: none; padding: 0; margin: 0; }
-
-.ultimos li {
+.ultimos li + li { border-top: 1px solid var(--agv-borde); }
+.ultimo {
   display: flex;
-  align-items: flex-start;
-  gap: .4rem;
-  padding: .75rem 0;
-  border-bottom: 1px solid var(--agv-borde);
+  align-items: center;
+  gap: .9rem;
+  padding: .7rem .4rem;
+  color: inherit;
+  text-decoration: none;
+  border-radius: .7rem;
 }
-
-.ultimos .punto { margin-top: .4rem; }
-
-.ultimos-texto {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-
-.ultimos-estado {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: .3rem;
-}
-
+.ultimo:hover { background: var(--agv-fondo); color: inherit; }
+.miniatura { width: 3.2rem; height: 3.2rem; border-radius: .7rem; overflow: hidden; flex: none; background: #e4ebe0; }
+.ultimo-texto { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.ultimo-nombre { font-weight: 600; display: flex; align-items: center; gap: .45rem; }
+.ultimo-texto .secundario { font-size: .84rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ultimo-estado { display: flex; flex-direction: column; align-items: flex-end; gap: .25rem; }
 .confianza { font-weight: 700; font-variant-numeric: tabular-nums; }
+.punto { width: .6rem; height: .6rem; border-radius: 50%; display: inline-block; flex: none; }
 
-.usuarios { max-width: 28rem; }
+/* ---------- Clima ahora ---------- */
+.medidores-clima { display: grid; grid-template-columns: repeat(auto-fit, minmax(10.5rem, 1fr)); gap: 1rem .5rem; margin-bottom: .75rem; }
 
-/* Pantallas anchas: todas las cifras en una sola franja (6 o 7 según el rol). */
-@media (min-width: 1200px) {
-  .cifras {
-    grid-template-columns: none;
-    grid-auto-flow: column;
-    grid-auto-columns: minmax(0, 1fr);
-  }
+/* ---------- Tabla de tareas ---------- */
+.tabla-tareas { width: 100%; border-collapse: separate; border-spacing: 0; font-size: .93rem; }
+.tabla-tareas thead th {
+  background: var(--agv-fondo);
+  color: var(--agv-tenue);
+  font-weight: 600;
+  font-size: .85rem;
+  padding: .75rem 1rem;
 }
+.tabla-tareas thead th:first-child { border-radius: .7rem 0 0 .7rem; }
+.tabla-tareas thead th:last-child { border-radius: 0 .7rem .7rem 0; }
+.tabla-tareas td { padding: .85rem 1rem; border-bottom: 1px solid var(--agv-borde); vertical-align: middle; }
+.tabla-tareas tbody tr:last-child td { border-bottom: 0; }
+.tarea { display: flex; align-items: center; gap: .75rem; }
+.estado-chip {
+  display: inline-block; padding: .2rem .65rem; border-radius: 999px; font-size: .8rem; font-weight: 600;
+  background: #e5f1fb; color: #1b5f99; white-space: nowrap;
+}
+.estado-chip.advertencia { background: #fdf3dc; color: #8a5a00; }
+.al-dia { margin: 0; color: var(--agv-hoja-oscura); display: flex; align-items: center; gap: .5rem; }
+.al-dia .bi { font-size: 1.2rem; }
 
+/* ---------- Pantallas medianas y celular ---------- */
 @media (max-width: 1199.98px) {
-  .columnas { grid-template-columns: 1fr; gap: 2rem; }
+  .tarjetas { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  /* minmax(0, 1fr): sin esto, un texto largo ensancha la columna y se sale de la pantalla */
+  .fila-2-1 { grid-template-columns: minmax(0, 1fr); }
 }
-
 @media (max-width: 575.98px) {
-  h1 { font-size: 1.5rem; }
-  .cifras { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .cifras dd { font-size: 1.65rem; }
-  .atender { padding: 1rem 1.1rem; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .cifras { transition: none; }
+  .encabezado h1 { font-size: 1.5rem; }
+  .tarjetas { gap: .75rem; }
+  .tarjeta { padding: 1rem; }
+  .tarjeta-cifra { font-size: 1.6rem; }
+  .icono-insignia { width: 2.3rem; height: 2.3rem; font-size: 1rem; }
+  .chip-clima-lugar { display: none; }
+  .seccion { padding: 1.1rem; }
+  /* La tabla pasa a tarjetas apiladas */
+  .tabla-tareas thead { display: none; }
+  .tabla-tareas tr { display: block; padding: .75rem 0; border-bottom: 1px solid var(--agv-borde); }
+  .tabla-tareas td { display: block; border: 0; padding: .25rem 0; text-align: left !important; }
+  .riesgos-lista li { flex-direction: column; align-items: flex-start; }
 }

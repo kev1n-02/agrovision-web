@@ -1,0 +1,92 @@
+<header class="encabezado-pagina">
+  <div>
+    <h1 class="titulo-pagina">Fincas</h1>
+    <p class="subtitulo">
+      @if (verPropietario) { Fincas registradas por los productores y sus parcelas. }
+      @else { Sus fincas y las parcelas de manzano de cada una. }
+    </p>
+  </div>
+  @if (puedeCrear) {
+    <a routerLink="/fincas/nueva" class="btn btn-agv">
+      <i class="bi bi-plus-lg me-1" aria-hidden="true"></i>Registrar finca
+    </a>
+  }
+</header>
+
+@if (cargando()) {
+  <p class="texto-tenue" role="status">
+    <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Cargando fincas
+  </p>
+} @else if (error()) {
+  <div class="alert alert-danger d-flex flex-wrap align-items-center gap-3" role="alert">
+    <span>{{ error() }}</span>
+    <button type="button" class="btn btn-sm btn-outline-danger" (click)="cargar()">Reintentar</button>
+  </div>
+} @else if (fincas().length === 0) {
+  <!-- Estado vacío: invita a la primera acción -->
+  <section class="vacio panel-blanco">
+    <i class="bi bi-tree" aria-hidden="true"></i>
+    <h2>Aún no hay fincas registradas</h2>
+    @if (puedeCrear) {
+      <p>Registre su primera finca; después podrá agregar sus parcelas y diagnosticar las hojas de cada una.</p>
+      <a routerLink="/fincas/nueva" class="btn btn-agv">Registrar finca</a>
+    } @else {
+      <p>Cuando un productor registre una finca, aparecerá aquí.</p>
+    }
+  </section>
+} @else {
+  <div class="filtros">
+    <div class="buscador">
+      <i class="bi bi-search" aria-hidden="true"></i>
+      <input type="search" class="form-control" [placeholder]="verPropietario ? 'Nombre, cantón o propietario' : 'Nombre o cantón'"
+             aria-label="Buscar fincas" [value]="busqueda()" (input)="buscar($event)">
+    </div>
+    @if (totalInactivas() > 0) {
+      <div class="form-check mb-0">
+        <input class="form-check-input" type="checkbox" id="ver-inactivas"
+               [checked]="verInactivas()" (change)="cambiarInactivas($event)">
+        <label class="form-check-label" for="ver-inactivas">Mostrar inactivas ({{ totalInactivas() }})</label>
+      </div>
+    }
+  </div>
+
+  @if (visibles().length === 0) {
+    <p class="texto-tenue">Ninguna finca coincide con «{{ busqueda() }}».</p>
+  } @else {
+    <ul class="lista panel-blanco" [class.con-propietario]="verPropietario">
+      <li class="cabecera" aria-hidden="true">
+        <span>Finca</span>
+        <span>Altitud</span>
+        @if (verPropietario) { <span>Propietario</span> }
+        <span></span>
+      </li>
+      @for (finca of visibles(); track finca.id) {
+        <li>
+          <a [routerLink]="['/fincas', finca.id]" class="fila" [class.inactiva]="!finca.activo">
+            <span class="principal">
+              <span class="nombre">
+                {{ finca.nombre }}
+                @if (!finca.activo) { <span class="etiqueta-inactiva ms-1">Inactiva</span> }
+              </span>
+              <span class="ubicacion">{{ finca.canton }}, {{ finca.provincia }}</span>
+            </span>
+            <span class="dato">
+              <span class="dato-etiqueta">Altitud</span>
+              {{ finca.altitud === null ? '—' : numero(finca.altitud) + ' m' }}
+            </span>
+            @if (verPropietario) {
+              <span class="dato">
+                <span class="dato-etiqueta">Propietario</span>
+                {{ finca.propietario }}
+              </span>
+            }
+            <i class="bi bi-chevron-right flecha" aria-hidden="true"></i>
+          </a>
+        </li>
+      }
+    </ul>
+    <p class="texto-tenue mt-2 small">
+      {{ visibles().length }} {{ visibles().length === 1 ? 'finca' : 'fincas' }}
+    </p>
+  }
+}

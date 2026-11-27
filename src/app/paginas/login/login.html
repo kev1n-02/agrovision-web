@@ -1,63 +1,99 @@
+<!-- =====================================================================
+     Inicio de sesión: fondo del huerto, presentación a la izquierda y
+     tarjeta de vidrio con el formulario a la derecha.
+     No hay registro, "Recordarme" ni Google/Microsoft: las cuentas las
+     crea solo el administrador (decisión de seguridad del proyecto).
+     ===================================================================== -->
 <main class="acceso">
-  <section class="presentacion" aria-hidden="true">
-    <div class="marca">
-      <i class="bi bi-flower1"></i>
-      <span>AgroVision</span>
+  <!-- ===== Presentación (izquierda) ===== -->
+  <section class="presentacion">
+    <div class="marca-grande">
+      <img src="leafix/logo.png" alt="" class="marca-grande-logo">
+      <span class="marca-grande-nombre">Leaf<span>ix</span></span>
     </div>
-    <p class="lema">Fotografíe una hoja de manzano y sepa qué enfermedad tiene, cómo tratarla y si el tratamiento está funcionando.</p>
-    <svg class="hoja" viewBox="0 0 200 260" role="presentation">
-      <path d="M100 250 C 40 200, 10 120, 40 50 C 60 10, 140 10, 160 50 C 190 120, 160 200, 100 250 Z" />
-      <path class="nervio" d="M100 245 L 100 40 M100 90 L 60 60 M100 90 L 140 60 M100 140 L 50 105 M100 140 L 150 105 M100 190 L 60 160 M100 190 L 140 160" />
-    </svg>
+    <p class="eslogan">Inteligencia agrícola para manzanos</p>
+
+    <h2 class="titular">Cultivos más sanos,<br>cosechas <span>más fuertes</span></h2>
+    <span class="raya" aria-hidden="true"></span>
+    <p class="descripcion">Detecte, analice y proteja sus manzanos con inteligencia artificial.</p>
+
+    <ul class="ventajas">
+      <li><i class="bi bi-cpu" aria-hidden="true"></i>Diagnóstico<br>con IA</li>
+      <li><i class="bi bi-broadcast" aria-hidden="true"></i>Clima en<br>tiempo real</li>
+      <li><i class="bi bi-file-earmark-check" aria-hidden="true"></i>Informes<br>del técnico</li>
+    </ul>
   </section>
 
-  <section class="formulario">
-    <form [formGroup]="formulario" (ngSubmit)="ingresar()" novalidate>
-      <h1>Iniciar sesión</h1>
-      <p class="ayuda">Use el correo y la contraseña que le entregó el administrador.</p>
+  <!-- ===== Formulario (derecha) ===== -->
+  <section class="lado-formulario">
+    <div class="tarjeta-acceso">
+      <span class="insignia-logo" aria-hidden="true"><img src="leafix/logo.png" alt=""></span>
 
-      @if (aviso) {
-        <div class="alert alert-warning py-2" role="alert">{{ aviso }}</div>
-      }
-      @if (errorGeneral()) {
-        <div class="alert alert-danger py-2" role="alert">{{ errorGeneral() }}</div>
-      }
+      <form [formGroup]="formulario" (ngSubmit)="ingresar()" novalidate>
+        <h1>Iniciar sesión</h1>
+        <p class="ayuda">Acceda a su cuenta de Leafix</p>
 
-      <div class="mb-3">
-        <label for="correo" class="form-label">Correo</label>
-        <input id="correo" type="email" class="form-control form-control-lg" formControlName="correo"
-               autocomplete="username" [class.is-invalid]="!!errorDe('correo')"
-               [attr.aria-describedby]="errorDe('correo') ? 'error-correo' : null">
-        @if (errorDe('correo'); as mensaje) {
-          <div id="error-correo" class="invalid-feedback">{{ mensaje }}</div>
+        @if (aviso) {
+          <div class="aviso-acceso" role="alert"><i class="bi bi-info-circle" aria-hidden="true"></i><span>{{ aviso }}</span></div>
         }
-      </div>
+        @if (errorGeneral()) {
+          <div class="aviso-acceso error" role="alert"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i><span>{{ errorGeneral() }}</span></div>
+        }
 
-      <div class="mb-4">
-        <label for="contrasena" class="form-label">Contraseña</label>
-        <div class="input-group input-group-lg has-validation">
-          <input id="contrasena" class="form-control" formControlName="contrasena"
+        <!-- Correo -->
+        <div class="campo">
+          <label for="correo" class="visually-hidden">Correo</label>
+          <i class="bi bi-person campo-icono" aria-hidden="true"></i>
+          <input id="correo" type="email" class="form-control" formControlName="correo" placeholder="Correo electrónico"
+                 autocomplete="username" [class.is-invalid]="!!errorDe('correo')"
+                 [attr.aria-describedby]="errorDe('correo') ? 'error-correo' : null">
+        </div>
+        @if (errorDe('correo'); as mensaje) {
+          <p id="error-correo" class="error-campo">{{ mensaje }}</p>
+        }
+
+        <!-- Contraseña, con el botón para verla -->
+        <div class="campo mt-3">
+          <label for="contrasena" class="visually-hidden">Contraseña</label>
+          <i class="bi bi-lock campo-icono" aria-hidden="true"></i>
+          <input id="contrasena" class="form-control" formControlName="contrasena" placeholder="Contraseña"
                  [type]="verContrasena() ? 'text' : 'password'" autocomplete="current-password"
                  [class.is-invalid]="!!errorDe('contrasena')"
                  [attr.aria-describedby]="errorDe('contrasena') ? 'error-contrasena' : null">
-          <button type="button" class="btn btn-outline-secondary" (click)="verContrasena.set(!verContrasena())"
+          <button type="button" class="ver-clave" (click)="verContrasena.set(!verContrasena())"
                   [attr.aria-label]="verContrasena() ? 'Ocultar contraseña' : 'Mostrar contraseña'">
             <i class="bi" [class.bi-eye]="!verContrasena()" [class.bi-eye-slash]="verContrasena()" aria-hidden="true"></i>
           </button>
-          @if (errorDe('contrasena'); as mensaje) {
-            <div id="error-contrasena" class="invalid-feedback">{{ mensaje }}</div>
-          }
         </div>
-      </div>
-
-      <button type="submit" class="btn btn-agv btn-lg w-100" [disabled]="cargando()">
-        @if (cargando()) {
-          <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
-          Ingresando
-        } @else {
-          Ingresar
+        @if (errorDe('contrasena'); as mensaje) {
+          <p id="error-contrasena" class="error-campo">{{ mensaje }}</p>
         }
-      </button>
-    </form>
+
+        <!-- ¿Olvidó su contraseña? Solo explica qué hacer: la restablece el administrador -->
+        <div class="olvido">
+          <button type="button" class="enlace-olvido" (click)="ayudaClave.set(!ayudaClave())" [attr.aria-expanded]="ayudaClave()"
+                  aria-controls="ayuda-clave">¿Olvidó su contraseña?</button>
+        </div>
+        @if (ayudaClave()) {
+          <p id="ayuda-clave" class="aviso-acceso">
+            <i class="bi bi-shield-lock" aria-hidden="true"></i>
+            <span>Por seguridad, solo el administrador puede restablecerla. Pídale que lo haga desde
+            <strong>Usuarios → Restablecer contraseña</strong>; al entrar, usted elegirá una nueva.</span>
+          </p>
+        }
+
+        <button type="submit" class="btn boton-ingresar w-100" [disabled]="cargando()">
+          @if (cargando()) {
+            <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Ingresando
+          } @else {
+            <i class="bi bi-box-arrow-in-right me-2" aria-hidden="true"></i>Ingresar
+          }
+        </button>
+      </form>
+
+      <footer class="pie-acceso">
+        <img src="leafix/logo.png" alt="" aria-hidden="true">LEAFIX · KY TECH · KEVIN YALAMA
+      </footer>
+    </div>
   </section>
 </main>

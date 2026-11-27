@@ -1,0 +1,161 @@
+<div class="formulario-pagina">
+  <nav aria-label="Ruta de navegación">
+    <ol class="migas">
+      <li><a routerLink="/fincas">Fincas</a></li>
+      @if (finca(); as f) {
+        <li><a [routerLink]="['/fincas', f.id]">{{ f.nombre }}</a></li>
+      }
+      <li aria-current="page">{{ esEdicion ? 'Editar' : 'Registrar finca' }}</li>
+    </ol>
+  </nav>
+
+  <header class="mb-4">
+    <h1 class="titulo-pagina">{{ esEdicion ? 'Editar finca' : 'Registrar finca' }}</h1>
+    <p class="subtitulo">Los campos sin la marca «opcional» son obligatorios.</p>
+  </header>
+
+  @if (cargando()) {
+    <p class="texto-tenue" role="status">
+      <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Cargando
+    </p>
+  } @else if (errorCarga()) {
+    <div class="alert alert-danger" role="alert">
+      <p class="mb-2">{{ errorCarga() }}</p>
+      <a routerLink="/fincas" class="btn btn-sm btn-outline-danger">Volver a fincas</a>
+    </div>
+  } @else {
+    <form [formGroup]="formulario" (ngSubmit)="guardar()" novalidate>
+      <div class="panel-blanco">
+        @if (errorGeneral()) {
+          <div class="alert alert-danger py-2" role="alert">{{ errorGeneral() }}</div>
+        }
+
+        <div class="row g-3">
+          @if (pedirPropietario) {
+            <div class="col-12">
+              <label for="propietarioId" class="form-label">Productor dueño de la finca</label>
+              @if (productores().length === 0) {
+                <div class="alert alert-warning py-2 mb-0">
+                  No hay productores activos. Primero registre un usuario con rol Productor.
+                </div>
+              } @else {
+                <select id="propietarioId" class="form-select" formControlName="propietarioId"
+                        [class.is-invalid]="!!errorDe('propietarioId')"
+                        [attr.aria-describedby]="errorDe('propietarioId') ? 'error-propietarioId' : null">
+                  <option [ngValue]="null" disabled>Seleccione un productor</option>
+                  @for (p of productores(); track p.id) {
+                    <option [ngValue]="p.id">{{ p.nombres }} ({{ p.cedula }})</option>
+                  }
+                </select>
+                @if (errorDe('propietarioId'); as mensaje) {
+                  <div id="error-propietarioId" class="invalid-feedback">{{ mensaje }}</div>
+                }
+              }
+            </div>
+          }
+
+          <div class="col-12">
+            <label for="nombre" class="form-label">Nombre de la finca</label>
+            <input id="nombre" class="form-control" formControlName="nombre" maxlength="120"
+                   placeholder="Ej.: Huerto Los Andes"
+                   [class.is-invalid]="!!errorDe('nombre')"
+                   [attr.aria-describedby]="errorDe('nombre') ? 'error-nombre' : null">
+            @if (errorDe('nombre'); as mensaje) {
+              <div id="error-nombre" class="invalid-feedback">{{ mensaje }}</div>
+            }
+          </div>
+
+          <div class="col-sm-6">
+            <label for="provincia" class="form-label">Provincia</label>
+            <select id="provincia" class="form-select" formControlName="provincia"
+                    [class.is-invalid]="!!errorDe('provincia')"
+                    [attr.aria-describedby]="errorDe('provincia') ? 'error-provincia' : null">
+              <option value="" disabled>Seleccione</option>
+              @for (provincia of provincias(); track provincia) {
+                <option [value]="provincia">{{ provincia }}</option>
+              }
+            </select>
+            @if (errorDe('provincia'); as mensaje) {
+              <div id="error-provincia" class="invalid-feedback">{{ mensaje }}</div>
+            }
+          </div>
+
+          <div class="col-sm-6">
+            <label for="canton" class="form-label">Cantón</label>
+            <input id="canton" class="form-control" formControlName="canton" maxlength="60"
+                   placeholder="Ej.: Píllaro"
+                   [class.is-invalid]="!!errorDe('canton')"
+                   [attr.aria-describedby]="errorDe('canton') ? 'error-canton' : null">
+            @if (errorDe('canton'); as mensaje) {
+              <div id="error-canton" class="invalid-feedback">{{ mensaje }}</div>
+            }
+          </div>
+
+          <div class="col-12">
+            <label for="direccion" class="form-label">Dirección o referencia <span class="opcional">(opcional)</span></label>
+            <textarea id="direccion" class="form-control" rows="2" formControlName="direccion"
+                      placeholder="Ej.: Vía a Píllaro, km 4, junto a la escuela"></textarea>
+          </div>
+
+          <div class="col-sm-6">
+            <label for="altitud" class="form-label">Altitud <span class="opcional">(opcional)</span></label>
+            <div class="input-group has-validation">
+              <input id="altitud" type="number" class="form-control" formControlName="altitud"
+                     min="0" max="6000" step="1" inputmode="numeric"
+                     [class.is-invalid]="!!errorDe('altitud')"
+                     [attr.aria-describedby]="errorDe('altitud') ? 'error-altitud' : 'ayuda-altitud'">
+              <span class="input-group-text">m s. n. m.</span>
+              @if (errorDe('altitud'); as mensaje) {
+                <div id="error-altitud" class="invalid-feedback">{{ mensaje }}</div>
+              }
+            </div>
+            @if (!errorDe('altitud')) {
+              <div id="ayuda-altitud" class="form-text">Metros sobre el nivel del mar.</div>
+            }
+          </div>
+        </div>
+      </div>
+
+      <div class="acciones-formulario">
+        <button type="submit" class="btn btn-agv" [disabled]="guardando() || (pedirPropietario && productores().length === 0)">
+          @if (guardando()) {
+            <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Guardando
+          } @else {
+            {{ esEdicion ? 'Guardar cambios' : 'Registrar finca' }}
+          }
+        </button>
+        <a [routerLink]="esEdicion ? ['/fincas', finca()?.id] : ['/fincas']" class="btn btn-outline-secondary">Cancelar</a>
+      </div>
+    </form>
+
+    <!-- ===== Activar o desactivar (solo al editar) ===== -->
+    @if (finca(); as f) {
+      <section class="zona-estado" aria-labelledby="titulo-estado">
+        @if (f.activo) {
+          <h2 id="titulo-estado">Desactivar finca</h2>
+          <p class="texto-tenue mb-3">
+            La finca deja de aparecer en la lista y ya no se podrán agregar parcelas ni registrar diagnósticos en ella.
+            Su historial se conserva y puede activarla de nuevo cuando quiera.
+          </p>
+          @if (!confirmandoEstado()) {
+            <button type="button" class="btn btn-outline-danger" (click)="confirmandoEstado.set(true)">Desactivar finca</button>
+          } @else {
+            <p class="fw-bold mb-2" role="alert">¿Desactivar «{{ f.nombre }}»?</p>
+            <div class="d-flex flex-wrap gap-2">
+              <button type="button" class="btn btn-danger" [disabled]="cambiandoEstado()" (click)="cambiarEstado(false)">
+                Sí, desactivar
+              </button>
+              <button type="button" class="btn btn-outline-secondary" [disabled]="cambiandoEstado()" (click)="confirmandoEstado.set(false)">
+                No, mantenerla activa
+              </button>
+            </div>
+          }
+        } @else {
+          <h2 id="titulo-estado">Finca desactivada</h2>
+          <p class="texto-tenue mb-3">Al activarla vuelve a aparecer en la lista y se pueden agregar parcelas y diagnósticos.</p>
+          <button type="button" class="btn btn-agv" [disabled]="cambiandoEstado()" (click)="cambiarEstado(true)">Activar finca</button>
+        }
+      </section>
+    }
+  }
+</div>

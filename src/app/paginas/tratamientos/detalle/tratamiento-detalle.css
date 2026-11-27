@@ -1,0 +1,44 @@
+.punto-enfermedad.grande { width: 1rem; height: 1rem; margin-right: 0; }
+
+.tendencia { font-size: 1.1rem; font-weight: 700; margin: 0 0 1rem; }
+.tendencia.mejora { color: var(--agv-hoja); }
+.tendencia.empeora { color: var(--agv-manzana); }
+
+.cifras {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+  margin: 0 0 1rem;
+}
+.cifras dt { font-weight: 400; font-size: .88rem; color: var(--agv-tenue); }
+.cifras dd { margin: 0; font-size: 1.8rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+/* Gráficos de incidencia y severidad, uno junto al otro en pantallas anchas */
+.graficos-evolucion { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.25rem; margin-bottom: .5rem; }
+
+.columnas {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0 1.5rem;
+}
+
+.columnas.una-columna { grid-template-columns: minmax(0, 1fr); }
+
+.plan { margin: 0; }
+.plan dt { font-weight: 400; font-size: .86rem; color: var(--agv-tenue); }
+.plan dd { margin: .1rem 0 .85rem; }
+.plan dd:last-child { margin-bottom: 0; }
+
+@media (max-width: 991.98px) {
+  .columnas { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 575.98px) {
+  .cifras dd { font-size: 1.35rem; }
+}
+
+/* Datos de la etiqueta del producto, en una cuadrícula pequeña */
+.etiqueta-producto { display: grid; grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); gap: .5rem; margin: .5rem 0 0; }
+.etiqueta-producto > div { padding: .45rem .6rem; border-radius: .5rem; background: var(--agv-fondo); }
+.etiqueta-producto dt { font-size: .78rem; font-weight: 400; color: var(--agv-tenue); }
+.etiqueta-producto dd { margin: 0; font-weight: 700; }

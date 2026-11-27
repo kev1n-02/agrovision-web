@@ -1,0 +1,70 @@
+<header class="encabezado-pagina">
+  <div>
+    <h1 class="titulo-pagina">Informes</h1>
+    <p class="subtitulo">
+      Resumen de una parcela en un periodo: diagnósticos, clima, tratamientos y la propuesta de mitigación.
+    </p>
+  </div>
+  @if (esTecnico) {
+    <a routerLink="/informes/nuevo" class="btn btn-agv">
+      <i class="bi bi-file-earmark-plus me-1" aria-hidden="true"></i>Generar informe
+    </a>
+  }
+</header>
+
+@if (esTecnico) {
+  <div class="barra-filtros">
+    <div>
+      <label for="filtro-estado" class="form-label">Estado</label>
+      <select id="filtro-estado" class="form-select" (change)="cambiarEstado($event)">
+        <option value="" [selected]="estado() === ''">Todos</option>
+        <option value="borrador" [selected]="estado() === 'borrador'">Borradores</option>
+        <option value="emitido" [selected]="estado() === 'emitido'">Emitidos</option>
+      </select>
+    </div>
+  </div>
+}
+
+@if (cargando()) {
+  <p class="texto-tenue" role="status"><span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Cargando informes</p>
+} @else if (error()) {
+  <div class="alert alert-danger d-flex flex-wrap align-items-center gap-3" role="alert">
+    <span>{{ error() }}</span>
+    <button type="button" class="btn btn-sm btn-outline-danger" (click)="cargar()">Reintentar</button>
+  </div>
+} @else if (lista().length === 0) {
+  <div class="panel-blanco">
+    <p class="vacio-texto">
+      @if (esTecnico) { Todavía no hay informes. Genere uno para una parcela y un periodo. }
+      @else { Todavía no hay informes emitidos para sus fincas. }
+    </p>
+  </div>
+} @else {
+  <table class="tabla-agv">
+    <thead>
+      <tr>
+        <th scope="col">Finca y parcela</th>
+        <th scope="col">Periodo</th>
+        <th scope="col">Enfermedad principal</th>
+        <th scope="col" class="numero">Incidencia</th>
+        <th scope="col">Estado</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (i of lista(); track i.id) {
+        <tr class="con-enlace" (click)="abrir(i.id)">
+          <td class="sin-etiqueta">
+            <a [routerLink]="['/informes', i.id]" class="principal" (click)="$event.stopPropagation()">{{ i.finca }}, {{ i.parcela }}</a>
+            <span class="secundario">Informe {{ i.id }}</span>
+          </td>
+          <td data-etiqueta="Periodo">{{ fecha(i.desde) }} al {{ fecha(i.hasta) }}</td>
+          <td data-etiqueta="Enfermedad">{{ i.enfermedad ?? 'Ninguna' }}</td>
+          <td data-etiqueta="Incidencia" class="numero">
+            @if (i.incidenciaInicial !== null) { {{ enPorcentaje(i.incidenciaInicial) }} → {{ enPorcentaje(i.incidenciaFinal) }} } @else { — }
+          </td>
+          <td data-etiqueta="Estado"><span class="insignia insignia-{{ i.estado }}">{{ nombreEstado[i.estado] }}</span></td>
+        </tr>
+      }
+    </tbody>
+  </table>
+}

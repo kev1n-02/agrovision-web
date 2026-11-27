@@ -1,0 +1,452 @@
+<nav aria-label="Ruta de navegación">
+  <ol class="migas">
+    <li><a routerLink="/informes">Informes</a></li>
+    <li aria-current="page">Informe {{ id }}</li>
+  </ol>
+</nav>
+
+@if (cargando()) {
+  <p class="texto-tenue" role="status"><span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Cargando informe</p>
+} @else if (error()) {
+  <div class="alert alert-danger" role="alert">
+    <p class="mb-2">{{ error() }}</p>
+    <a routerLink="/informes" class="btn btn-sm btn-outline-danger">Volver a informes</a>
+  </div>
+} @else {
+  @if (informe(); as inf) {
+    @let c = inf.contenido;
+    <!-- Portada: marca, título, finca y periodo -->
+    <header class="portada">
+      <img src="leafix/logo-claro.svg" alt="" class="portada-fondo">
+      <div class="portada-marca">
+        <img src="leafix/logo-claro.svg" alt="" class="portada-logo">
+        <span>Leafix</span>
+      </div>
+      <div class="portada-cuerpo">
+        <div>
+          <p class="portada-etiqueta">Informe fitosanitario N.º {{ inf.id }}</p>
+          <h1 class="portada-titulo">{{ c.identificacion.finca }}, parcela {{ c.identificacion.parcela }}</h1>
+          <p class="portada-periodo">Del {{ fecha(inf.desde) }} al {{ fecha(inf.hasta) }}</p>
+        </div>
+        <span class="insignia insignia-{{ inf.estado }}">{{ nombreEstado[inf.estado] }}</span>
+      </div>
+      <div class="portada-acciones">
+        <button type="button" class="btn btn-light" (click)="descargarPdf()" [disabled]="descargando()">
+          @if (descargando()) { <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span> }
+          @else { <i class="bi bi-file-earmark-pdf me-1" aria-hidden="true"></i> }
+          Descargar PDF
+        </button>
+        @if (esTecnico && esBorrador() && !confirmandoEmision() && inf.dictamen) {
+          <button type="button" class="btn btn-outline-light" (click)="confirmandoEmision.set(true)">Emitir informe</button>
+        }
+      </div>
+    </header>
+
+    <!-- Resumen en cifras -->
+    <dl class="resumen">
+      <div><dt>Diagnósticos</dt><dd>{{ inf.totalDiagnosticos }}</dd></div>
+      <div class="resumen-ancho"><dt>Enfermedad principal</dt><dd class="resumen-texto">{{ c.enfermedadPrincipal?.enfermedad ?? 'Ninguna' }}</dd></div>
+      <div><dt>Incidencia</dt>
+        <dd>
+          @if (inf.incidenciaFinal !== null) {
+            {{ numero(inf.incidenciaFinal, 1) }}<small> %</small>
+          } @else { — }
+        </dd>
+        @if (inf.incidenciaInicial !== null && inf.incidenciaFinal !== null) {
+          <span class="rango">al inicio {{ numero(inf.incidenciaInicial, 1) }} %</span>
+        }
+      </div>
+      <div><dt>Temperatura</dt><dd>{{ numero(inf.temperaturaPromedio, 1) }}<small> °C</small></dd><span class="rango">promedio</span></div>
+      <div><dt>Humedad</dt><dd>{{ numero(inf.humedadPromedio, 0) }}<small> %</small></dd><span class="rango">promedio</span></div>
+    </dl>
+
+    @if (esTecnico && esBorrador()) {
+      @if (confirmandoEmision()) {
+        <div class="alert alert-warning" role="alert">
+          <p class="fw-bold mb-2">¿Emitir el informe?</p>
+          <p class="mb-3">Al emitirlo, el productor podrá verlo y ya no se podrá modificar. Si después necesita cambios, deberá generar otro.</p>
+          <div class="d-flex flex-wrap gap-2">
+            <button type="button" class="btn btn-agv" (click)="emitir()" [disabled]="emitiendo()">Sí, emitir</button>
+            <button type="button" class="btn btn-outline-secondary" (click)="confirmandoEmision.set(false)" [disabled]="emitiendo()">Todavía no</button>
+          </div>
+        </div>
+      } @else {
+        <div class="alert alert-secondary" role="status">
+          Borrador: el productor todavía no lo ve. Revise la propuesta de estudio (sección 6) y escriba su dictamen (sección 7).
+          @if (!inf.dictamen) { Sin dictamen no se puede emitir. } @else { Cuando esté listo, emítalo con el botón de arriba. }
+        </div>
+      }
+    }
+
+    <p class="leyenda-origen">
+      Origen de los datos:
+      <app-origen tipo="modelo" /> predicción de la IA
+      <app-origen tipo="sensor" /> medido en la parcela
+      <app-origen tipo="literatura" /> fuente científica u oficial
+      <app-origen tipo="tecnico" /> criterio del técnico
+    </p>
+
+    <!-- 1. Identificación -->
+    <section class="panel-blanco bloque" aria-labelledby="s1">
+      <h2 id="s1">1. Identificación</h2>
+      <dl class="datos-grilla">
+        <div><dt>Finca</dt><dd>{{ c.identificacion.finca }}</dd></div>
+        <div><dt>Ubicación</dt><dd>{{ c.identificacion.canton }}, {{ c.identificacion.provincia }}</dd></div>
+        <div><dt>Propietario</dt><dd>{{ c.identificacion.propietario }}</dd></div>
+        <div><dt>Parcela</dt><dd>{{ c.identificacion.parcela }} ({{ c.identificacion.variedad }})</dd></div>
+        <div><dt>Superficie</dt><dd>{{ superficie(c.identificacion.superficie) }}</dd></div>
+        <div><dt>Árboles</dt><dd>{{ numero(c.identificacion.numeroArboles) }}</dd></div>
+        <div><dt>Generado por</dt><dd>{{ inf.generadoPor }}, {{ fechaHora(inf.fechaCrea) }}</dd></div>
+        @if (inf.emitidoPor) {
+          <div><dt>Emitido por</dt><dd>{{ inf.emitidoPor }}, {{ fechaHora(inf.fechaEmision) }}</dd></div>
+        }
+      </dl>
+    </section>
+
+    <!-- 2. Diagnóstico -->
+    <section class="panel-blanco bloque" aria-labelledby="s2">
+      <div class="seccion-cabecera"><h2 id="s2">2. Diagnóstico</h2><span><app-origen tipo="modelo" /> <app-origen tipo="tecnico" /></span></div>
+      @if (fotos().length > 0) {
+        <h3 class="subtitulo-seccion">Hojas analizadas</h3>
+        <div class="galeria" [attr.data-cantidad]="fotos().length">
+          @for (f of fotos(); track f.id; let primera = $first) {
+            <figure class="galeria-foto" [class.principal]="primera">
+              <a [routerLink]="['/diagnosticos', f.id]" class="galeria-enlace">
+                <app-foto-hoja class="galeria-imagen" [diagnosticoId]="f.id" [alt]="'Hoja: ' + f.final" />
+              </a>
+              <figcaption>
+                <strong>{{ f.final }}</strong>
+                <span>{{ porcentaje(f.confianza) }} · {{ fechaHora(f.fecha) }}</span>
+              </figcaption>
+            </figure>
+          }
+        </div>
+      }
+      <dl class="cifras">
+        <div><dt>Total</dt><dd>{{ c.diagnosticos.resumen.total }}</dd></div>
+        <div><dt>Revisados</dt><dd>{{ c.diagnosticos.resumen.revisados }}</dd></div>
+        <div><dt>Por revisar</dt><dd>{{ c.diagnosticos.resumen.pendientes }}</dd></div>
+        <div><dt>No concluyentes</dt><dd>{{ c.diagnosticos.resumen.noConcluyentes }}</dd></div>
+      </dl>
+      @if (barrasCasos().length > 0) {
+        <h3 class="subtitulo-seccion">Casos por enfermedad</h3>
+        <app-grafico-barras titulo="Casos por enfermedad" [barras]="barrasCasos()" [maximo]="maximoCasos()" [formato]="formatoCasos" />
+        <p class="texto-tenue small mt-2">Se cuenta la enfermedad final: la del técnico si revisó el diagnóstico; si no, la del modelo.</p>
+      } @else {
+        <p class="texto-tenue mb-0">No hubo diagnósticos en el periodo.</p>
+      }
+      @if (c.enfermedadPrincipal) {
+        <p class="mb-0">Enfermedad principal del periodo: <strong>{{ c.enfermedadPrincipal.enfermedad }}</strong>.</p>
+      }
+    </section>
+
+    <!-- 3. Clima -->
+    <section class="panel-blanco bloque" aria-labelledby="s3">
+      <div class="seccion-cabecera"><h2 id="s3">3. Clima</h2><span><app-origen tipo="sensor" /> <app-origen tipo="literatura" /></span></div>
+      @if (c.clima.resumen.lecturas > 0) {
+        <dl class="cifras">
+          <div><dt>Temperatura promedio</dt><dd>{{ numero(c.clima.resumen.temperatura.promedio, 1) }} °C</dd>
+            <span class="rango">mín. {{ numero(c.clima.resumen.temperatura.minimo, 1) }}, máx. {{ numero(c.clima.resumen.temperatura.maximo, 1) }}</span></div>
+          <div><dt>Humedad promedio</dt><dd>{{ numero(c.clima.resumen.humedad.promedio, 1) }} %</dd>
+            <span class="rango">mín. {{ numero(c.clima.resumen.humedad.minimo, 1) }}, máx. {{ numero(c.clima.resumen.humedad.maximo, 1) }}</span></div>
+          @if (c.clima.resumen.humedadAbsoluta; as ha) {
+            @if (ha.lecturas > 0) {
+              <div><dt>Humedad absoluta</dt><dd>{{ numero(ha.promedio, 1) }} g/m³</dd>
+                <span class="rango">mín. {{ numero(ha.minimo, 1) }}, máx. {{ numero(ha.maximo, 1) }}</span></div>
+            }
+          }
+          <div><dt>Luz promedio</dt><dd>{{ numero(c.clima.resumen.luminosidad.promedio, 0) }} lux</dd></div>
+          <div><dt>Lecturas</dt><dd>{{ numero(c.clima.resumen.lecturas) }}</dd></div>
+        </dl>
+      }
+      @if ((c.clima.serieDiaria?.length ?? 0) > 1) {
+        <div class="graficos-dobles">
+          <app-grafico-lineas titulo="Temperatura media diaria" unidad="°C" [series]="serieTemperatura()" [conHora]="false" />
+          <app-grafico-lineas titulo="Humedad relativa media diaria" unidad="%" [series]="serieHumedad()" [conHora]="false"
+                              [decimales]="0" [franja]="franjaHojaMojada" />
+        </div>
+      }
+      @if (c.clima.condiciones.length > 0) {
+        <table class="tabla-agv mb-3">
+          <thead><tr><th scope="col">Enfermedad</th><th scope="col">Condiciones favorables</th><th scope="col" class="numero">Horas</th><th scope="col">Umbral (fuente)</th></tr></thead>
+          <tbody>
+            @for (cond of c.clima.condiciones; track cond.enfermedad) {
+              <tr>
+                <td class="sin-etiqueta fw-bold">{{ cond.enfermedad }}</td>
+                <td data-etiqueta="Favorables">{{ cond.favorable ? 'Sí, en ' + cond.periodos + (cond.periodos === 1 ? ' periodo' : ' periodos') : 'No' }}</td>
+                <td data-etiqueta="Horas" class="numero">{{ numero(cond.horasFavorables, 1) }}</td>
+                <td data-etiqueta="Fuente">
+                  @if (cond.umbral?.referencia; as ref) { <a [href]="ref.enlace" target="_blank" rel="noopener">{{ ref.citaCorta }}</a> }
+                  @else { {{ cond.umbral?.fuente ?? '—' }} }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      }
+      <p class="destacado mb-0">{{ c.clima.relacion.texto }}</p>
+    </section>
+
+    <!-- 4. Resumen del diagnóstico -->
+    <section class="panel-blanco bloque" aria-labelledby="s4">
+      <div class="seccion-cabecera"><h2 id="s4">4. Resumen del diagnóstico</h2><app-origen tipo="literatura" /></div>
+      @if (esAnterior()) {
+        <p class="texto-tenue mb-0">Este informe se generó antes de incluir las fichas de las enfermedades. Genere uno nuevo para verlas.</p>
+      } @else if (fichas().length === 0) {
+        <p class="texto-tenue mb-0">No se diagnosticaron enfermedades en el periodo.</p>
+      }
+      @for (f of fichas(); track f.enfermedadId) {
+        <article class="ficha">
+          @if (f.fotoId) {
+            <app-foto-hoja class="ficha-foto" [diagnosticoId]="f.fotoId" [alt]="'Hoja con ' + f.enfermedad" />
+          }
+          <div>
+            <h3><span class="punto-enfermedad" [style.background]="colorEnfermedad(f.codigo)" aria-hidden="true"></span>{{ f.enfermedad }}</h3>
+            @if (f.agenteCausal) { <p class="agente">{{ f.agenteCausal }}</p> }
+            @if (f.sintomas) { <h4>Síntomas</h4><p>{{ f.sintomas }}</p> }
+            @if (f.condiciones) { <h4>Condiciones que la favorecen</h4><p>{{ f.condiciones }}</p> }
+            @if (f.fuentes.length) { <p class="fuente">Fuentes: {{ f.fuentes.join('; ') }}.</p> }
+          </div>
+        </article>
+      }
+    </section>
+
+    <!-- 5. Tratamiento -->
+    <section class="panel-blanco bloque" aria-labelledby="s5">
+      <div class="seccion-cabecera"><h2 id="s5">5. Tratamiento</h2><span><app-origen tipo="literatura" /> <app-origen tipo="tecnico" /></span></div>
+      <p class="texto-tenue small">Medidas generales de fuentes científicas y oficiales. «Referencial» = aún no revisada por el técnico;
+        «Validada» = revisada, con su aporte para la zona. No constituyen una prescripción fitosanitaria.</p>
+      @if (recomendacionesPorEnfermedad().length === 0) {
+        <p class="texto-tenue">Sin recomendaciones: no se detectaron enfermedades.</p>
+      }
+      @for (g of recomendacionesPorEnfermedad(); track g.enfermedad) {
+        <h3 class="subtitulo-seccion">{{ g.enfermedad }}</h3>
+        <ul class="recomendaciones">
+          @for (r of g.recomendaciones; track $index) {
+            <li>
+              <strong>{{ nombreTipo[r.tipo] }}:</strong> {{ r.descripcion }}
+              <span class="fuente">
+                @if (r.estado === 'validada') { <app-origen tipo="tecnico" texto="Validada" /> }
+                @else if (r.estado) { <app-origen tipo="literatura" texto="Referencial" /> }
+                {{ r.fuente }}
+              </span>
+              @if (r.estado === 'validada' && r.notaTecnico) {
+                <span class="aporte"><strong>Aporte de {{ r.validadaPor }}:</strong> {{ r.notaTecnico }}</span>
+              }
+            </li>
+          }
+        </ul>
+      }
+
+      <h3 class="subtitulo-seccion">Tratamientos aplicados en la parcela</h3>
+      @if (c.tratamientos.length === 0) {
+        <p class="texto-tenue">No hubo tratamientos vigentes en el periodo.</p>
+      }
+      @for (t of c.tratamientos; track t.id) {
+        <article class="tratamiento">
+          <h4>
+            <a [routerLink]="['/tratamientos', t.id]">{{ t.enfermedad }}</a>
+            <span class="insignia insignia-{{ t.estado }} ms-2">{{ nombreEstadoTratamiento[t.estado] }}</span>
+            @if (t.tipoControl) { <span class="texto-tenue small ms-2">Control {{ nombreControl[t.tipoControl].toLowerCase() }}</span> }
+          </h4>
+          <p class="texto-tenue mb-1">Desde {{ fecha(t.fechaInicio) }}{{ t.fechaFin ? ' hasta ' + fecha(t.fechaFin) : '' }}. Responsable: {{ t.responsable }}.</p>
+          <p class="texto-libre mb-1">{{ t.acciones }}</p>
+          @if (t.registroAgrocalidad) {
+            <p class="mb-1 small">Producto: <strong>{{ t.producto }}</strong> · i. a. {{ t.ingredienteActivo }} · registro Agrocalidad {{ t.registroAgrocalidad }}
+              · dosis {{ t.dosis }} · carencia {{ t.carenciaDias }} días</p>
+          }
+          @if ((t.evaluaciones?.length ?? 0) > 1) {
+            <div class="grafico-tratamiento">
+              <app-grafico-lineas titulo="Incidencia por evaluación" unidad="%" [series]="serieIncidencia(t)" [conHora]="false" [alto]="160" />
+            </div>
+          }
+          <p class="mb-0">
+            Incidencia: <strong>{{ enPorcentaje(t.evolucion.lineaBase) }}</strong> al inicio,
+            <strong>{{ enPorcentaje(t.evolucion.actual) }}</strong> en la última evaluación
+            ({{ textoTendencia(t.evolucion.tendencia) }}{{ t.evolucion.variacionPorcentual !== null ? ', ' + enPorcentaje(t.evolucion.variacionPorcentual) : '' }}).
+          </p>
+        </article>
+      }
+      @if (c.aporteTratamiento) {
+        <h3 class="subtitulo-seccion">Aporte oficial del técnico</h3>
+        <p class="destacado texto-libre mb-0">{{ c.aporteTratamiento }}</p>
+      }
+    </section>
+
+    <!-- 6. Propuesta de estudio -->
+    <section class="panel-blanco bloque" aria-labelledby="s6">
+      <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
+        <h2 id="s6">6. Propuesta de estudio</h2>
+        @if (esTecnico && esBorrador() && !editando()) {
+          <button type="button" class="btn btn-sm btn-outline-secondary" (click)="abrirEdicion()">
+            <i class="bi bi-pencil me-1" aria-hidden="true"></i>Ajustar propuesta
+          </button>
+        }
+      </div>
+
+      @if (!editando()) {
+        <dl class="propuesta">
+          <dt>Hipótesis</dt><dd>{{ c.propuesta.hipotesis }}</dd>
+          <dt>Intervención</dt><dd class="texto-libre">{{ c.propuesta.intervencion }}</dd>
+          <dt>Indicador</dt><dd>{{ c.propuesta.indicador }}</dd>
+          <dt>Línea base y meta</dt>
+          <dd>
+            @if (c.propuesta.lineaBase !== null) {
+              Incidencia actual {{ enPorcentaje(c.propuesta.lineaBase) }}; meta {{ enPorcentaje(c.propuesta.meta) }}.
+            } @else { Sin línea base: no hubo evaluaciones de la enfermedad en el periodo. }
+          </dd>
+          @if (c.propuesta.resultado; as res) {
+            <dt>Resultado medido</dt>
+            <dd>Incidencia {{ enPorcentaje(res.incidenciaActual) }} ({{ textoTendencia(res.tendencia) }}{{ res.variacionPorcentual !== null ? ', ' + enPorcentaje(res.variacionPorcentual) : '' }}).</dd>
+          }
+          <dt>Comparación</dt><dd>{{ c.propuesta.comparacion }}</dd>
+          <dt>Frecuencia de evaluación</dt><dd>{{ c.propuesta.frecuencia }}</dd>
+          <dt>Duración</dt><dd>{{ c.propuesta.duracion }}</dd>
+          @if (c.propuesta.observaciones) {
+            <dt>Observaciones del técnico</dt><dd class="texto-libre">{{ c.propuesta.observaciones }}</dd>
+          }
+        </dl>
+        @if (c.propuesta.editadoPorTecnico) {
+          <p class="texto-tenue small mb-0">Propuesta ajustada por el técnico.</p>
+        }
+      } @else {
+        <form [formGroup]="formulario" (ngSubmit)="guardarPropuesta()" novalidate>
+          @if (errorPropuesta()) {
+            <div class="alert alert-danger py-2" role="alert">{{ errorPropuesta() }}</div>
+          }
+          <div class="row g-3">
+            <div class="col-12">
+              <label for="p-hipotesis" class="form-label fw-bold">Hipótesis</label>
+              <textarea id="p-hipotesis" class="form-control" rows="3" formControlName="hipotesis"
+                        [class.is-invalid]="!!errorDe('hipotesis')" [attr.aria-describedby]="errorDe('hipotesis') ? 'e-hipotesis' : null"></textarea>
+              @if (errorDe('hipotesis'); as m) { <div id="e-hipotesis" class="invalid-feedback">{{ m }}</div> }
+            </div>
+            <div class="col-12">
+              <label for="p-intervencion" class="form-label fw-bold">Intervención</label>
+              <textarea id="p-intervencion" class="form-control" rows="4" formControlName="intervencion"
+                        [class.is-invalid]="!!errorDe('intervencion')" [attr.aria-describedby]="errorDe('intervencion') ? 'e-intervencion' : null"></textarea>
+              @if (errorDe('intervencion'); as m) { <div id="e-intervencion" class="invalid-feedback">{{ m }}</div> }
+            </div>
+            <div class="col-sm-8">
+              <label for="p-indicador" class="form-label fw-bold">Indicador</label>
+              <input id="p-indicador" class="form-control" formControlName="indicador"
+                     [class.is-invalid]="!!errorDe('indicador')" [attr.aria-describedby]="errorDe('indicador') ? 'e-indicador' : null">
+              @if (errorDe('indicador'); as m) { <div id="e-indicador" class="invalid-feedback">{{ m }}</div> }
+            </div>
+            <div class="col-sm-4">
+              <label for="p-meta" class="form-label fw-bold">Meta de incidencia <span class="opcional">(%)</span></label>
+              <input id="p-meta" type="number" min="0" max="100" step="0.1" class="form-control" formControlName="meta"
+                     [class.is-invalid]="!!errorDe('meta')" [attr.aria-describedby]="errorDe('meta') ? 'e-meta' : null">
+              @if (errorDe('meta'); as m) { <div id="e-meta" class="invalid-feedback">{{ m }}</div> }
+            </div>
+            <div class="col-12">
+              <label for="p-comparacion" class="form-label fw-bold">Comparación</label>
+              <textarea id="p-comparacion" class="form-control" rows="2" formControlName="comparacion"
+                        [class.is-invalid]="!!errorDe('comparacion')" [attr.aria-describedby]="errorDe('comparacion') ? 'e-comparacion' : null"></textarea>
+              @if (errorDe('comparacion'); as m) { <div id="e-comparacion" class="invalid-feedback">{{ m }}</div> }
+            </div>
+            <div class="col-sm-6">
+              <label for="p-frecuencia" class="form-label fw-bold">Frecuencia de evaluación</label>
+              <input id="p-frecuencia" class="form-control" formControlName="frecuencia"
+                     [class.is-invalid]="!!errorDe('frecuencia')" [attr.aria-describedby]="errorDe('frecuencia') ? 'e-frecuencia' : null">
+              @if (errorDe('frecuencia'); as m) { <div id="e-frecuencia" class="invalid-feedback">{{ m }}</div> }
+            </div>
+            <div class="col-sm-6">
+              <label for="p-duracion" class="form-label fw-bold">Duración</label>
+              <input id="p-duracion" class="form-control" formControlName="duracion"
+                     [class.is-invalid]="!!errorDe('duracion')" [attr.aria-describedby]="errorDe('duracion') ? 'e-duracion' : null">
+              @if (errorDe('duracion'); as m) { <div id="e-duracion" class="invalid-feedback">{{ m }}</div> }
+            </div>
+            <div class="col-12">
+              <label for="p-observaciones" class="form-label fw-bold">Observaciones <span class="opcional">(opcional)</span></label>
+              <textarea id="p-observaciones" class="form-control" rows="2" formControlName="observaciones"
+                        [class.is-invalid]="!!errorDe('observaciones')" [attr.aria-describedby]="errorDe('observaciones') ? 'e-observaciones' : null"></textarea>
+              @if (errorDe('observaciones'); as m) { <div id="e-observaciones" class="invalid-feedback">{{ m }}</div> }
+            </div>
+          </div>
+          <div class="d-flex flex-wrap gap-2 mt-3">
+            <button type="submit" class="btn btn-agv" [disabled]="guardando()">
+              @if (guardando()) { <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span> }
+              Guardar propuesta
+            </button>
+            <button type="button" class="btn btn-outline-secondary" (click)="editando.set(false)" [disabled]="guardando()">Cancelar</button>
+          </div>
+          <p class="texto-tenue small mt-2 mb-0">La línea base y el resultado medido salen de los datos y no se editan.</p>
+        </form>
+      }
+    </section>
+
+    <!-- 7. Dictamen y firma del técnico -->
+    <section class="panel-blanco bloque" aria-labelledby="s7">
+      <div class="seccion-cabecera">
+        <h2 id="s7">7. Dictamen y firma del técnico</h2>
+        <span class="d-flex align-items-center gap-2">
+          <app-origen tipo="tecnico" />
+          @if (esTecnico && esBorrador() && !editandoDictamen()) {
+            <button type="button" class="btn btn-sm" [class.btn-agv]="!inf.dictamen" [class.btn-outline-secondary]="!!inf.dictamen" (click)="abrirDictamen()">
+              <i class="bi bi-pencil me-1" aria-hidden="true"></i>{{ inf.dictamen ? 'Editar dictamen' : 'Escribir dictamen' }}
+            </button>
+          }
+        </span>
+      </div>
+
+      @if (!editandoDictamen()) {
+        @if (inf.dictamen) {
+          <p class="destacado texto-libre">{{ inf.dictamen }}</p>
+        } @else if (!esBorrador()) {
+          <p class="texto-tenue">Este informe se emitió antes de que el dictamen fuera obligatorio.</p>
+        } @else {
+          <p class="texto-tenue">Pendiente: el técnico todavía no escribe su dictamen. El informe no se puede emitir sin él.</p>
+        }
+        <div class="firma">
+          <div class="firma-linea">
+            <strong>{{ inf.emitidoPor ?? 'Pendiente de firma' }}</strong>
+            <span>Técnico responsable</span>
+          </div>
+          <p class="texto-tenue small mb-0">
+            Generado por {{ inf.generadoPor }} el {{ fechaHora(inf.fechaCrea) }}.
+            @if (inf.fechaEmision) { Emitido el {{ fechaHora(inf.fechaEmision) }}; desde entonces no cambia. } @else { Aún no emitido. }
+          </p>
+        </div>
+      } @else {
+        <form [formGroup]="formularioDictamen" (ngSubmit)="guardarDictamen()" novalidate>
+          @if (errorDictamen()) {
+            <div class="alert alert-danger py-2" role="alert">{{ errorDictamen() }}</div>
+          }
+          <label for="d-dictamen" class="form-label fw-bold">Dictamen</label>
+          <textarea id="d-dictamen" class="form-control" rows="5" formControlName="dictamen" maxlength="3000"
+                    placeholder="Ej.: Se confirma sarna del manzano en la parcela P-01. La humedad de octubre favoreció la infección; se recomienda continuar el plan de manejo y evaluar cada semana."></textarea>
+          <p class="form-text">Su conclusión oficial sobre el estado de la parcela (entre 20 y 3000 caracteres).</p>
+          <label for="d-aporte" class="form-label fw-bold mt-2">Aporte al tratamiento <span class="opcional">(opcional)</span></label>
+          <textarea id="d-aporte" class="form-control" rows="3" formControlName="aporteTratamiento" maxlength="2000"
+                    placeholder="Ej.: Triturar la hojarasca en mayo, antes de las lluvias, y repetir el monitoreo cada semana."></textarea>
+          <p class="form-text">Aparece en la sección 5 como el aporte oficial del técnico.</p>
+          <div class="d-flex flex-wrap gap-2 mt-2">
+            <button type="submit" class="btn btn-agv" [disabled]="guardandoDictamen()">
+              @if (guardandoDictamen()) { <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span> }
+              Guardar dictamen
+            </button>
+            <button type="button" class="btn btn-outline-secondary" (click)="editandoDictamen.set(false)" [disabled]="guardandoDictamen()">Cancelar</button>
+          </div>
+        </form>
+      }
+    </section>
+
+    <!-- 8. Referencias -->
+    <section class="panel-blanco bloque" aria-labelledby="s8">
+      <h2 id="s8">8. Referencias</h2>
+      @let referencias = c.referencias ?? [];
+      @if (referencias.length > 0) {
+        <ul class="referencias">
+          @for (r of referencias; track r.id) {
+            <li>{{ r.citaApa }} <a [href]="r.enlace" target="_blank" rel="noopener" class="ms-1 small">Abrir fuente</a></li>
+          }
+        </ul>
+      } @else {
+        <p class="texto-tenue mb-0">Este informe se generó antes de incluir la bibliografía en formato APA. Genere uno nuevo para verla.</p>
+      }
+    </section>
+
+    <p class="aviso">{{ c.aviso }}</p>
+  }
+}

@@ -1,0 +1,233 @@
+<nav aria-label="Ruta de navegación">
+  <ol class="migas">
+    <li><a routerLink="/biblioteca">{{ nombreBiblioteca }}</a></li>
+    <li aria-current="page">{{ ficha()?.nombre ?? 'Enfermedad' }}</li>
+  </ol>
+</nav>
+
+<!-- Formulario de recomendación (se usa para crear y para editar) -->
+<ng-template #formularioRec>
+  <form [formGroup]="formularioRecomendacion" (ngSubmit)="guardarRecomendacion()" class="panel-blanco bloque" novalidate>
+    <h3 class="h6 fw-bold">{{ editandoRecomendacion() ? 'Editar recomendación' : 'Nueva recomendación' }}</h3>
+    @if (editandoRecomendacion()) {
+      <p class="texto-tenue small">Al guardar, la recomendación vuelve a «referencial» y el técnico debe validarla otra vez.</p>
+    }
+    @if (errorRecomendacion()) { <div class="alert alert-danger py-2" role="alert">{{ errorRecomendacion() }}</div> }
+    <div class="row g-3">
+      <div class="col-sm-5">
+        <label for="rec-tipo" class="form-label fw-bold">Tipo</label>
+        <select id="rec-tipo" class="form-select" formControlName="tipo">
+          @for (t of tipos; track t) { <option [value]="t">{{ nombreTipo[t] }}</option> }
+        </select>
+      </div>
+      <div class="col-sm-7">
+        <label for="rec-referencia" class="form-label fw-bold">Referencia que la respalda</label>
+        <select id="rec-referencia" class="form-select" formControlName="referenciaId"
+                [class.is-invalid]="!!errorRec('referenciaId')" [attr.aria-describedby]="errorRec('referenciaId') ? 'e-referencia' : 'a-referencia'">
+          <option [ngValue]="null" disabled>Seleccione</option>
+          @for (r of referenciasActivas(); track r.id) { <option [ngValue]="r.id">{{ r.citaCorta }} · {{ r.titulo }}</option> }
+        </select>
+        @if (errorRec('referenciaId'); as m) { <div id="e-referencia" class="invalid-feedback">{{ m }}</div> }
+        @else { <div id="a-referencia" class="form-text">¿No está? Regístrela primero en <a routerLink="/biblioteca/referencias/nueva">Nueva referencia</a>.</div> }
+      </div>
+      <div class="col-12">
+        <label for="rec-descripcion" class="form-label fw-bold">Recomendación</label>
+        <textarea id="rec-descripcion" class="form-control" rows="3" formControlName="descripcion"
+                  [class.is-invalid]="!!errorRec('descripcion')" [attr.aria-describedby]="errorRec('descripcion') ? 'e-descripcion' : null"></textarea>
+        @if (errorRec('descripcion'); as m) { <div id="e-descripcion" class="invalid-feedback">{{ m }}</div> }
+      </div>
+    </div>
+    <div class="d-flex flex-wrap gap-2 mt-3">
+      <button type="submit" class="btn btn-sm btn-agv" [disabled]="guardandoRecomendacion()">Guardar</button>
+      <button type="button" class="btn btn-sm btn-outline-secondary" (click)="editandoRecomendacion.set(null)">Cancelar</button>
+    </div>
+  </form>
+</ng-template>
+
+@if (cargando()) {
+  <p class="texto-tenue" role="status"><span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Cargando</p>
+} @else if (error()) {
+  <div class="alert alert-danger" role="alert">{{ error() }}</div>
+} @else {
+  @if (ficha(); as e) {
+    <header class="cabecera">
+      <h1 class="titulo-pagina d-flex align-items-center">
+        <span class="punto-enfermedad grande" [style.background]="colorEnfermedad(e.codigo)" aria-hidden="true"></span>{{ e.nombre }}
+      </h1>
+      @if (e.agenteCausal) { <p class="agente"><em>{{ e.agenteCausal }}</em></p> }
+      <p class="texto-tenue small mb-0">Código en el modelo: <code>{{ e.codigo }}</code> (no se puede cambiar, lo usa la red neuronal).</p>
+    </header>
+
+    <div class="diseno">
+      <div>
+        <!-- ===== Ficha ===== -->
+        <section class="panel-blanco bloque" aria-labelledby="titulo-ficha">
+          <div class="seccion-cabecera">
+            <h2 id="titulo-ficha">Ficha de la enfermedad</h2>
+            @if (!editandoFicha()) {
+              <button type="button" class="btn btn-sm btn-outline-secondary" (click)="editandoFicha.set(true)">Editar ficha</button>
+            }
+          </div>
+
+          @if (!editandoFicha()) {
+            <dl class="ficha">
+              <div>
+                <dt>Síntomas en la hoja <app-origen tipo="literatura" /></dt>
+                <dd>{{ e.descripcion || 'Sin descripción.' }}</dd>
+              </div>
+              @if (!e.esSana) {
+                <div>
+                  <dt>Condiciones que la favorecen <app-origen tipo="literatura" /></dt>
+                  <dd>{{ e.condicionesFavorables || 'Sin datos.' }}</dd>
+                </div>
+              }
+            </dl>
+            @if (fuentes().length > 0) {
+              <p class="texto-tenue small mb-0">
+                Según {{ fuentes().length === 1 ? 'la fuente' : 'las fuentes' }} de la lista «Fuentes de la ficha».
+              </p>
+            }
+          } @else {
+            <form [formGroup]="formularioEnfermedad" (ngSubmit)="guardarEnfermedad()" novalidate>
+              @if (errorEnfermedad()) { <div class="alert alert-danger py-2" role="alert">{{ errorEnfermedad() }}</div> }
+              <div class="row g-3">
+                <div class="col-sm-6">
+                  <label for="enf-nombre" class="form-label fw-bold">Nombre</label>
+                  <input id="enf-nombre" class="form-control" formControlName="nombre" maxlength="80"
+                         [class.is-invalid]="!!errorNombre()" [attr.aria-describedby]="errorNombre() ? 'e-nombre' : null">
+                  @if (errorNombre(); as m) { <div id="e-nombre" class="invalid-feedback">{{ m }}</div> }
+                </div>
+                <div class="col-sm-6">
+                  <label for="enf-agente" class="form-label fw-bold">Agente causal <span class="opcional">(opcional)</span></label>
+                  <input id="enf-agente" class="form-control" formControlName="agenteCausal" maxlength="120">
+                </div>
+                <div class="col-12">
+                  <label for="enf-descripcion" class="form-label fw-bold">Síntomas en la hoja</label>
+                  <textarea id="enf-descripcion" class="form-control" rows="4" formControlName="descripcion"></textarea>
+                </div>
+                <div class="col-12">
+                  <label for="enf-condiciones" class="form-label fw-bold">Condiciones que la favorecen</label>
+                  <textarea id="enf-condiciones" class="form-control" rows="4" formControlName="condicionesFavorables"></textarea>
+                </div>
+              </div>
+              <p class="texto-tenue small mt-2">Escriba solo lo que digan las fuentes de la ficha. Si usa una fuente nueva, agréguela en la lista.</p>
+              <div class="d-flex flex-wrap gap-2">
+                <button type="submit" class="btn btn-agv" [disabled]="guardandoEnfermedad() || formularioEnfermedad.pristine">Guardar ficha</button>
+                <button type="button" class="btn btn-outline-secondary" (click)="cancelarFicha()">Cancelar</button>
+              </div>
+            </form>
+          }
+        </section>
+
+        <!-- ===== Recomendaciones ===== -->
+        <section aria-labelledby="titulo-recomendaciones">
+          <div class="seccion-cabecera mb-3">
+            <h2 id="titulo-recomendaciones" class="h-seccion">Recomendaciones de manejo</h2>
+            @if (editandoRecomendacion() === null) {
+              <button type="button" class="btn btn-sm btn-agv" (click)="nuevaRecomendacion()">
+                <i class="bi bi-plus-lg me-1" aria-hidden="true"></i>Agregar recomendación
+              </button>
+            }
+          </div>
+          <p class="texto-tenue small">
+            Las recomendaciones <strong>referenciales</strong> son medidas genéricas de la literatura.
+            Cuando el técnico las revisa para la zona, quedan <strong>validadas</strong> con su aporte.
+          </p>
+
+          @if (editandoRecomendacion() === 0) { <ng-container [ngTemplateOutlet]="formularioRec" /> }
+
+          @if (recomendaciones().length === 0) {
+            <div class="panel-blanco"><p class="vacio-texto">Sin recomendaciones. Agregue la primera con su referencia.</p></div>
+          }
+          @for (r of recomendaciones(); track r.id) {
+            @if (editandoRecomendacion() === r.id) {
+              <ng-container [ngTemplateOutlet]="formularioRec" />
+            } @else {
+              <article class="panel-blanco recomendacion" [class.inactiva]="!r.activo" [class.validada]="r.estado === 'validada'">
+                <div class="recomendacion-cabecera">
+                  <span class="insignia insignia-cerrado">{{ nombreTipo[r.tipo] }}</span>
+                  @if (r.estado === 'validada') {
+                    <app-origen tipo="tecnico" texto="Validada por el técnico" />
+                  } @else {
+                    <app-origen tipo="literatura" texto="Referencial" />
+                  }
+                  @if (!r.activo) { <span class="etiqueta-inactiva">Inactiva</span> }
+                </div>
+                <p class="mb-2">{{ r.descripcion }}</p>
+                <p class="texto-tenue small mb-0">
+                  Fuente:
+                  @if (r.referencia; as ref) {
+                    <a [href]="ref.enlace" target="_blank" rel="noopener noreferrer" [attr.title]="ref.citaApa">{{ ref.citaCorta }}</a>
+                  } @else { {{ r.fuente }} (sin referencia: edítela y elija su fuente) }
+                </p>
+
+                @if (r.estado === 'validada') {
+                  <div class="aporte">
+                    <p class="mb-1"><strong>Aporte del técnico:</strong> {{ r.notaTecnico }}</p>
+                    <p class="texto-tenue small mb-0">{{ r.validadaPor }} · {{ r.fechaValidacion }}</p>
+                  </div>
+                }
+
+                @if (validando() === r.id) {
+                  <div class="validacion">
+                    <label [for]="'nota-' + r.id" class="form-label fw-bold">Su aporte para la zona</label>
+                    <textarea [id]="'nota-' + r.id" class="form-control" rows="3" [value]="notaValidacion()"
+                              (input)="notaValidacion.set($any($event.target).value)"
+                              placeholder="Ej.: aplicar en mayo, antes de las lluvias; en Cayambe conviene repetir a los 15 días."
+                              [class.is-invalid]="!!errorValidacion()" [attr.aria-describedby]="errorValidacion() ? 'e-nota-' + r.id : null"></textarea>
+                    @if (errorValidacion()) { <div [id]="'e-nota-' + r.id" class="invalid-feedback">{{ errorValidacion() }}</div> }
+                    <div class="d-flex flex-wrap gap-2 mt-2">
+                      <button type="button" class="btn btn-sm btn-agv" [disabled]="enviandoValidacion()" (click)="validar(r)">Validar recomendación</button>
+                      <button type="button" class="btn btn-sm btn-outline-secondary" (click)="validando.set(null)">Cancelar</button>
+                    </div>
+                  </div>
+                } @else {
+                  <div class="d-flex flex-wrap gap-1 mt-3">
+                    @if (esTecnico && r.activo && r.estado === 'referencial' && r.referencia) {
+                      <button type="button" class="btn btn-sm btn-agv" (click)="abrirValidacion(r)">
+                        <i class="bi bi-person-check me-1" aria-hidden="true"></i>Validar
+                      </button>
+                    }
+                    <button type="button" class="btn btn-sm btn-outline-secondary" (click)="editarRecomendacion(r)">Editar</button>
+                    <button type="button" class="btn btn-sm btn-outline-secondary" (click)="cambiarEstado(r)">{{ r.activo ? 'Desactivar' : 'Activar' }}</button>
+                  </div>
+                }
+              </article>
+            }
+          }
+        </section>
+      </div>
+
+      <!-- ===== Fuentes de la ficha ===== -->
+      <aside class="panel-blanco bloque fuentes" aria-labelledby="titulo-fuentes">
+        <h2 id="titulo-fuentes">Fuentes de la ficha</h2>
+        @if (fuentes().length === 0) {
+          <p class="texto-tenue">Sin fuentes. Agregue al menos una referencia que respalde la ficha.</p>
+        }
+        <ol class="lista-fuentes">
+          @for (f of fuentes(); track f.id) {
+            <li>
+              <span class="tipo-fuente">{{ nombreTipoReferencia[f.tipo] }}@if (f.revisadaPares) { · revisado por pares }</span>
+              <p class="cita">{{ f.citaApa }}</p>
+              <div class="d-flex gap-2">
+                <a [href]="f.enlace" target="_blank" rel="noopener noreferrer" class="small">Abrir fuente</a>
+                <button type="button" class="btn btn-link btn-sm p-0 small" (click)="quitarFuente(f)">Quitar</button>
+              </div>
+            </li>
+          }
+        </ol>
+        @if (fuentesDisponibles().length > 0) {
+          <label for="fuente-nueva" class="form-label fw-bold small mt-2">Agregar una fuente</label>
+          <div class="d-flex gap-2">
+            <select id="fuente-nueva" class="form-select form-select-sm" [value]="fuenteNueva() ?? ''"
+                    (change)="fuenteNueva.set(+$any($event.target).value || null)">
+              <option value="">Seleccione</option>
+              @for (r of fuentesDisponibles(); track r.id) { <option [value]="r.id">{{ r.citaCorta }}</option> }
+            </select>
+            <button type="button" class="btn btn-sm btn-agv" [disabled]="!fuenteNueva()" (click)="agregarFuente()">Agregar</button>
+          </div>
+        }
+      </aside>
+    </div>
+  }
+}

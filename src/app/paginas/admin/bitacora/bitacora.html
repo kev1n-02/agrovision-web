@@ -1,0 +1,72 @@
+<header class="encabezado-pagina">
+  <div>
+    <h1 class="titulo-pagina">Bitácora</h1>
+    <p class="subtitulo">Registro de las acciones importantes: quién, qué, cuándo y desde qué dirección.</p>
+  </div>
+</header>
+
+<div class="barra-filtros">
+  <div>
+    <label for="b-desde" class="form-label">Desde</label>
+    <input id="b-desde" type="date" class="form-control" [value]="desde()" [max]="hasta()" (change)="filtrar('desde', $event)">
+  </div>
+  <div>
+    <label for="b-hasta" class="form-label">Hasta</label>
+    <input id="b-hasta" type="date" class="form-control" [value]="hasta()" [min]="desde()" [max]="hoy" (change)="filtrar('hasta', $event)">
+  </div>
+  <div>
+    <label for="b-usuario" class="form-label">Usuario</label>
+    <select id="b-usuario" class="form-select" (change)="filtrar('usuario', $event)">
+      <option value="">Todos</option>
+      @for (u of usuarios(); track u.id) { <option [value]="u.id">{{ u.nombres }}</option> }
+    </select>
+  </div>
+  <div>
+    <label for="b-accion" class="form-label">Acción exacta</label>
+    <input id="b-accion" class="form-control" placeholder="Ej.: LOGIN" (change)="filtrar('accion', $event)">
+  </div>
+</div>
+
+@if (cargando()) {
+  <p class="texto-tenue" role="status"><span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Cargando bitácora</p>
+} @else if (error()) {
+  <div class="alert alert-danger" role="alert">{{ error() }}</div>
+} @else {
+  @if (resultado(); as r) {
+    @if (r.registros.length === 0) {
+      <div class="panel-blanco"><p class="vacio-texto">No hay acciones registradas con estos filtros.</p></div>
+    } @else {
+      <table class="tabla-agv">
+        <thead>
+          <tr><th scope="col">Fecha</th><th scope="col">Usuario</th><th scope="col">Acción</th><th scope="col">Registro</th><th scope="col">Resultado</th><th scope="col">IP</th></tr>
+        </thead>
+        <tbody>
+          @for (b of r.registros; track b.id) {
+            <tr>
+              <td class="sin-etiqueta fw-bold">{{ fechaHora(b.fecha) }}</td>
+              <td data-etiqueta="Usuario">{{ b.usuario ?? 'Sin sesión' }}</td>
+              <td data-etiqueta="Acción">
+                {{ textoAccion(b.accion) }}
+                @if (b.detalle) { <span class="secundario">{{ b.detalle }}</span> }
+              </td>
+              <td data-etiqueta="Registro">{{ b.tabla ? b.tabla + (b.registroId ? ' ' + b.registroId : '') : '—' }}</td>
+              <td data-etiqueta="Resultado">
+                @if (b.resultado === 'exito') { <span class="insignia insignia-confirmado">Éxito</span> }
+                @else { <span class="insignia insignia-cancelado">Fallo</span> }
+              </td>
+              <td data-etiqueta="IP"><code>{{ b.ip ?? '—' }}</code></td>
+            </tr>
+          }
+        </tbody>
+      </table>
+
+      <nav class="d-flex flex-wrap align-items-center justify-content-between gap-2 mt-3" aria-label="Páginas de la bitácora">
+        <span class="texto-tenue small">{{ r.total }} acciones; página {{ r.pagina }} de {{ r.paginas }}</span>
+        <div class="d-flex gap-2">
+          <button type="button" class="btn btn-sm btn-outline-secondary" [disabled]="r.pagina <= 1" (click)="irAPagina(r.pagina - 1)">Anterior</button>
+          <button type="button" class="btn btn-sm btn-outline-secondary" [disabled]="r.pagina >= r.paginas" (click)="irAPagina(r.pagina + 1)">Siguiente</button>
+        </div>
+      </nav>
+    }
+  }
+}

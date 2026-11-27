@@ -1,7 +1,8 @@
 // =====================================================================
 // Guards: deciden si se puede entrar a una ruta.
-//   sesionGuard   → solo con sesión iniciada (si no, al login)
-//   rolGuard(...) → solo ciertos roles (si no, al inicio)
+//   sesionGuard     → solo con sesión iniciada (si no, al login)
+//   claveAlDiaGuard → si tiene contraseña temporal, primero debe cambiarla
+//   rolGuard(...)   → solo ciertos roles (si no, al inicio)
 // Son una ayuda para la navegación: la seguridad real está en la API,
 // que revisa el token y el rol en cada petición.
 // =====================================================================
@@ -14,6 +15,12 @@ export const sesionGuard: CanActivateFn = () => {
   const auth = inject(AuthService);
   const router = inject(Router);
   return auth.haySesion() ? true : router.createUrlTree(['/login']);
+};
+
+export const claveAlDiaGuard: CanActivateFn = () => {
+  const auth = inject(AuthService);
+  const router = inject(Router);
+  return auth.debeCambiarContrasena() ? router.createUrlTree(['/cambiar-contrasena']) : true;
 };
 
 export function rolGuard(...roles: Rol[]): CanActivateFn {

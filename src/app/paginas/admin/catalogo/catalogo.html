@@ -1,0 +1,171 @@
+<header class="encabezado-pagina">
+  <div>
+    <h1 class="titulo-pagina">{{ nombreBiblioteca }}</h1>
+    <p class="subtitulo">Lo que el sistema sabe de cada enfermedad, siempre con su fuente: fichas, recomendaciones, referencias, umbrales de clima y modelos.</p>
+  </div>
+</header>
+
+@if (cargando()) {
+  <p class="texto-tenue" role="status"><span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Cargando la biblioteca</p>
+} @else if (error()) {
+  <div class="alert alert-danger" role="alert">{{ error() }}</div>
+} @else {
+  <div class="pestanas" role="tablist" aria-label="Secciones de la biblioteca">
+    @for (t of pestanas; track t.id) {
+      <button type="button" role="tab" [id]="'pestana-' + t.id" [attr.aria-selected]="pestana() === t.id"
+              [attr.aria-controls]="'panel-' + t.id" (click)="pestana.set(t.id)">{{ t.texto }}</button>
+    }
+  </div>
+
+  <div role="tabpanel" [id]="'panel-' + pestana()" [attr.aria-labelledby]="'pestana-' + pestana()">
+    @switch (pestana()) {
+      @case ('enfermedades') {
+        <table class="tabla-agv">
+          <thead><tr><th scope="col">Enfermedad</th><th scope="col">Agente causal</th><th scope="col">Código del modelo</th></tr></thead>
+          <tbody>
+            @for (e of enfermedades(); track e.id) {
+              <tr>
+                <td class="sin-etiqueta">
+                  <span class="punto-enfermedad" [style.background]="colorEnfermedad(e.codigo)" aria-hidden="true"></span>
+                  <a [routerLink]="['/biblioteca/enfermedades', e.id]" class="principal">{{ e.nombre }}</a>
+                </td>
+                <td data-etiqueta="Agente"><em>{{ e.agenteCausal || '—' }}</em></td>
+                <td data-etiqueta="Código"><code>{{ e.codigo }}</code></td>
+              </tr>
+            }
+          </tbody>
+        </table>
+        <p class="texto-tenue small mt-2">Abra una enfermedad para ver su ficha, sus fuentes y sus recomendaciones de manejo.</p>
+      }
+
+      @case ('referencias') {
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+          <div class="filtros" role="group" aria-label="Filtrar por tipo de fuente">
+            <button type="button" [class.elegido]="filtroTipo() === ''" (click)="filtroTipo.set('')">Todas ({{ referencias().length }})</button>
+            @for (t of tiposReferencia; track t) {
+              <button type="button" [class.elegido]="filtroTipo() === t" (click)="filtroTipo.set(t)">{{ nombreTipoReferencia[t] }} ({{ cantidad(t) }})</button>
+            }
+          </div>
+          <a routerLink="/biblioteca/referencias/nueva" class="btn btn-sm btn-agv"><i class="bi bi-plus-lg me-1" aria-hidden="true"></i>Nueva referencia</a>
+        </div>
+        @if (errorReferencias()) {
+          <div class="alert alert-danger" role="alert">
+            {{ errorReferencias() }}
+            <span class="d-block small mt-1">Si la consola de la API dice que falta la tabla <code>referencia</code>, ejecute el script <code>12_referencias.sql</code> en DBeaver.</span>
+          </div>
+        }
+        <ol class="referencias">
+          @for (r of referenciasFiltradas(); track r.id) {
+            <li class="panel-blanco referencia" [class.inactiva]="!r.activo">
+              <div class="referencia-cabecera">
+                <span class="insignia insignia-cerrado">{{ nombreTipoReferencia[r.tipo] }}</span>
+                @if (r.revisadaPares) { <span class="insignia insignia-confirmado">Revisado por pares</span> }
+                @if (!r.activo) { <span class="etiqueta-inactiva">Inactiva</span> }
+                <code class="ms-auto small">{{ r.codigo }}</code>
+              </div>
+              <p class="cita">{{ r.citaApa }}</p>
+              <div class="d-flex flex-wrap align-items-center gap-2">
+                <a [href]="r.enlace" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-secondary">
+                  <i class="bi bi-box-arrow-up-right me-1" aria-hidden="true"></i>Abrir fuente
+                </a>
+                <a [routerLink]="['/biblioteca/referencias', r.id]" class="btn btn-sm btn-outline-secondary">Editar</a>
+                <button type="button" class="btn btn-sm btn-outline-secondary" (click)="cambiarEstadoReferencia(r)">{{ r.activo ? 'Desactivar' : 'Activar' }}</button>
+                <span class="texto-tenue small ms-auto">Consultada el {{ fecha(r.fechaConsulta) }}</span>
+              </div>
+            </li>
+          } @empty {
+            <li class="panel-blanco"><p class="vacio-texto">No hay referencias de este tipo.</p></li>
+          }
+        </ol>
+        <p class="texto-tenue small mt-2">
+          Toda referencia debe poder comprobarse con su DOI o su enlace. Las citas siguen el formato APA 7.
+        </p>
+      }
+
+      @case ('umbrales') {
+        @if (errorUmbrales()) {
+          <div class="alert alert-danger" role="alert">
+            {{ errorUmbrales() }}
+            <span class="d-block small mt-1">Si la consola de la API dice que falta la tabla <code>umbral_ambiental</code>, ejecute el script <code>05_sensores_umbrales.sql</code> en DBeaver.</span>
+          </div>
+        } @else if (umbrales().length === 0) {
+          <div class="panel-blanco"><p class="vacio-texto">No hay umbrales registrados (falta ejecutar el script 05 de la base).</p></div>
+        } @else {
+          <table class="tabla-agv">
+            <thead>
+              <tr><th scope="col">Enfermedad</th><th scope="col">Temperatura</th><th scope="col">Humedad mínima</th><th scope="col">Horas seguidas</th><th scope="col">Estado</th></tr>
+            </thead>
+            <tbody>
+              @for (u of umbrales(); track u.id) {
+                <tr>
+                  <td class="sin-etiqueta">
+                    <a [routerLink]="['/biblioteca/umbrales', u.id]" class="principal">{{ u.enfermedad }}</a>
+                    @if (u.referencia; as ref) {
+                      <a class="secundario" [href]="ref.enlace" target="_blank" rel="noopener noreferrer">{{ ref.citaCorta }}</a>
+                    } @else {
+                      <span class="secundario">{{ u.fuente }}</span>
+                    }
+                  </td>
+                  <td data-etiqueta="Temperatura">
+                    @if (u.tempMin === null && u.tempMax === null) { No se exige }
+                    @else { {{ u.tempMin ?? '…' }} a {{ u.tempMax ?? '…' }} °C }
+                  </td>
+                  <td data-etiqueta="Humedad">{{ valor(u.humedadMin, '%') }}</td>
+                  <td data-etiqueta="Horas">{{ valor(u.horasMin, 'h') }}</td>
+                  <td data-etiqueta="Estado">
+                    @if (u.provisional) { <span class="insignia insignia-pendiente">Provisional</span> }
+                    @else { <span class="insignia insignia-confirmado">Confirmado</span> }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+          <p class="texto-tenue small mt-2">
+            Provisional: la fuente no da el número exacto. Ajústelo cuando tenga datos de campo de la zona.
+          </p>
+        }
+      }
+
+      @case ('modelos') {
+        @if (errorModelos()) { <div class="alert alert-danger" role="alert">{{ errorModelos() }}</div> }
+        @for (m of modelos(); track m.id) {
+          <section class="panel-blanco bloque">
+            <h2 class="d-flex flex-wrap align-items-center gap-2">
+              {{ m.nombre }} v{{ m.version }}
+              @if (m.activo) { <span class="insignia insignia-activo">En uso</span> } @else { <span class="etiqueta-inactiva">Inactivo</span> }
+            </h2>
+            <dl class="datos-grilla">
+              <div><dt>Arquitectura</dt><dd>{{ m.arquitectura || '—' }}</dd></div>
+              <div><dt>Métrica de validación</dt><dd>{{ m.metrica === null ? '—' : numero(m.metrica, 4) }}</dd></div>
+              <div><dt>Entrenado</dt><dd>{{ fecha(m.fechaEntrenamiento) }}</dd></div>
+              <div><dt>Archivo</dt><dd><code>{{ m.archivo || '—' }}</code></dd></div>
+            </dl>
+            @if (m.metricas; as metricas) {
+              <h3 class="h6 fw-bold mt-3">Desempeño por enfermedad en el conjunto de prueba</h3>
+              <table class="tabla-agv">
+                <thead><tr><th scope="col">Enfermedad</th><th scope="col">Precisión</th><th scope="col">Sensibilidad</th><th scope="col">F1</th><th scope="col">Hojas de prueba</th></tr></thead>
+                <tbody>
+                  @for (c of clasesModelo; track c) {
+                    @if (metricas[c]; as x) {
+                      <tr>
+                        <td class="sin-etiqueta"><span class="punto-enfermedad" [style.background]="colorEnfermedad(c)" aria-hidden="true"></span>{{ nombreClase(c) }}</td>
+                        <td data-etiqueta="Precisión">{{ numero(x.precision * 100, 1) }} %</td>
+                        <td data-etiqueta="Sensibilidad">{{ numero(x.sensibilidad * 100, 1) }} %</td>
+                        <td data-etiqueta="F1">{{ numero(x.f1, 3) }}</td>
+                        <td data-etiqueta="Hojas">{{ x.soporte ?? '—' }}</td>
+                      </tr>
+                    }
+                  }
+                </tbody>
+              </table>
+            } @else {
+              <p class="texto-tenue small mt-3 mb-0">
+                Aún no se cargan las métricas por enfermedad. Se guardan en la columna <code>mod_metricas</code> con los resultados del notebook.
+              </p>
+            }
+          </section>
+        }
+      }
+    }
+  </div>
+}

@@ -1,0 +1,326 @@
+<nav aria-label="Ruta de navegación">
+  <ol class="migas">
+    <li><a routerLink="/diagnosticos">Diagnósticos</a></li>
+    <li aria-current="page">Diagnóstico {{ id }}</li>
+  </ol>
+</nav>
+
+@if (cargando()) {
+  <p class="texto-tenue" role="status"><span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Cargando diagnóstico</p>
+} @else if (error()) {
+  <div class="alert alert-danger" role="alert">
+    <p class="mb-2">{{ error() }}</p>
+    <a routerLink="/diagnosticos" class="btn btn-sm btn-outline-danger">Volver a diagnósticos</a>
+  </div>
+} @else {
+  @if (diagnostico(); as d) {
+    <div class="diseno">
+      <!-- ===== Columna izquierda: la foto ===== -->
+      <figure class="foto panel-blanco">
+        @if (foto(); as url) {
+          <img [src]="url" [alt]="'Hoja analizada: ' + final()?.nombre">
+        } @else if (errorFoto()) {
+          <p class="foto-aviso">{{ errorFoto() }}</p>
+        } @else {
+          <p class="foto-aviso" role="status"><span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Cargando foto</p>
+        }
+        <figcaption>
+          <a [routerLink]="['/fincas', d.fincaId, 'parcelas', d.parcelaId]" class="fw-bold">{{ d.finca }}, parcela {{ d.parcela }}</a>
+          <span><i class="bi bi-person me-1" aria-hidden="true"></i>{{ d.usuario }}</span>
+          <span><i class="bi bi-clock me-1" aria-hidden="true"></i>{{ fechaHora(d.fecha) }}</span>
+        </figcaption>
+      </figure>
+
+      <!-- ===== Columna derecha: resultado ===== -->
+      <div>
+        <section class="resultado" aria-labelledby="titulo-resultado">
+          <p class="resultado-etiqueta">
+            {{ d.estado === 'pendiente' ? 'Resultado del modelo' : (d.estado === 'confirmado' ? 'Confirmado por un técnico' : 'Corregido por un técnico') }}
+          </p>
+          <h1 id="titulo-resultado" class="resultado-nombre">
+            <span class="punto-enfermedad grande" [style.background]="colorEnfermedad(final()?.codigo ?? '')" aria-hidden="true"></span>
+            {{ final()?.nombre }}
+          </h1>
+          <div class="resultado-datos">
+            <div class="medidor" role="img" [attr.aria-label]="'Confianza del modelo: ' + porcentaje(d.confianza)">
+              <span class="medidor-cifra">{{ porcentaje(d.confianza) }}</span>
+              <span class="medidor-texto">confianza del modelo</span>
+              <span class="medidor-barra"><span [style.width.%]="ancho(d.confianza)" [style.background]="colorEnfermedad(final()?.codigo ?? '')"></span></span>
+            </div>
+            <span class="insignia insignia-{{ d.estado }}">{{ nombreEstado[d.estado] }}</span>
+          </div>
+          @if (d.estado === 'corregido') {
+            <p class="texto-tenue mb-0">El modelo había indicado: {{ d.enfermedad }}.</p>
+          }
+        </section>
+
+        @if (!d.concluyente) {
+          <div class="alert alert-warning" role="status">
+            <strong>Resultado no concluyente.</strong> Ninguna enfermedad superó su umbral de confianza; se muestra la más probable.
+            Tome otra foto o pida a un técnico que lo revise.
+          </div>
+        }
+        @if (d.advertencias.length > 0) {
+          <div class="alert alert-secondary" role="status">
+            <strong>Calidad de la foto</strong>
+            <ul class="mb-0 mt-1">
+              @for (a of d.advertencias; track $index) { <li>{{ a }}</li> }
+            </ul>
+          </div>
+        }
+
+        <!-- Métricas del análisis: lo que midió el modelo en esta foto -->
+        <section class="panel-blanco bloque" aria-labelledby="titulo-metricas">
+          <div class="bloque-cabecera">
+            <h2 id="titulo-metricas">Métricas del análisis</h2>
+            <app-origen tipo="modelo" />
+          </div>
+
+          <h3 class="subtitulo-grafico">Probabilidad por enfermedad</h3>
+          <app-grafico-barras titulo="Probabilidad por enfermedad" [barras]="barrasProbabilidad()" nombreMarca="Umbral de detección" />
+          <p class="texto-tenue small mt-2 mb-0">
+            Una hoja puede tener más de una enfermedad: cada barra es independiente. La raya negra es el umbral de cada
+            enfermedad; si la barra lo pasa, se considera detectada. Modelo: {{ d.modelo }}.
+          </p>
+
+          @if (d.calidad; as cal) {
+            <h3 class="subtitulo-grafico">Calidad de la foto</h3>
+            <app-medidor-calidad [calidad]="cal" />
+          }
+
+          @if (barrasModelo().length > 0) {
+            <h3 class="subtitulo-grafico">Qué tan bien reconoce el modelo cada enfermedad</h3>
+            <app-grafico-barras titulo="Puntaje F1 del modelo en las pruebas" [barras]="barrasModelo()"
+                                [formato]="formatoF1" />
+            <p class="texto-tenue small mt-2 mb-0">
+              Puntaje F1 en las hojas de prueba del entrenamiento (1 = perfecto); combina la precisión y la sensibilidad.
+              @if (metricaFinal(); as m) {
+                Para {{ final()?.nombre?.toLowerCase() }}, de cada 100 hojas que la tenían, el modelo reconoció unas {{ redondear(m.sensibilidad * 100) }}.
+              }
+            </p>
+          }
+        </section>
+
+        <!-- Clima de la parcela antes de la foto -->
+        <section class="panel-blanco bloque" aria-labelledby="titulo-clima">
+          <div class="clima-cabecera">
+            <h2 id="titulo-clima">Clima antes de la foto <app-origen tipo="sensor" class="ms-1" /></h2>
+            @if (clima(); as c) {
+              <span class="texto-tenue small">{{ fecha(c.periodo.desde) }} al {{ fecha(c.periodo.hasta) }} · {{ diasClima }} días</span>
+            }
+          </div>
+
+          @if (cargandoClima()) {
+            <p class="texto-tenue mb-0" role="status"><span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Revisando el clima de la parcela</p>
+          } @else if (errorClima()) {
+            <p class="texto-tenue mb-0">No se pudo consultar el clima: {{ errorClima() }}</p>
+          } @else if (clima(); as c) {
+            @if (c.resumen.lecturas === 0) {
+              <div class="clima-vacio">
+                <i class="bi bi-cloud-slash" aria-hidden="true"></i>
+                <p class="mb-2">No hay mediciones de clima de esta parcela en los {{ diasClima }} días antes de la foto, así que el resultado se apoya solo en la imagen.</p>
+                <a [routerLink]="['/fincas', d.fincaId, 'parcelas', d.parcelaId]" [queryParams]="{ pestana: 'clima' }" class="btn btn-sm btn-outline-secondary">Registrar mediciones</a>
+              </div>
+            } @else {
+              @if (lectura(); as l) {
+                <div class="lectura lectura-{{ l.tipo }}" role="status">
+                  <i class="bi" aria-hidden="true"
+                     [class.bi-check2-circle]="l.tipo === 'respalda' || l.tipo === 'tranquilo'"
+                     [class.bi-exclamation-triangle]="l.tipo === 'atencion'"
+                     [class.bi-info-circle]="l.tipo === 'neutro'"></i>
+                  <div>
+                    <strong>{{ l.titulo }}</strong>
+                    <p class="mb-0">{{ l.texto }}</p>
+                  </div>
+                </div>
+              }
+
+              <dl class="clima-cifras">
+                <div>
+                  <dt><i class="bi bi-thermometer-half" aria-hidden="true"></i>Temperatura</dt>
+                  <dd>{{ numero(c.resumen.temperatura.promedio, 1) }}<small> °C</small></dd>
+                  <span class="rango">{{ numero(c.resumen.temperatura.minimo, 1) }} a {{ numero(c.resumen.temperatura.maximo, 1) }} °C</span>
+                </div>
+                <div>
+                  <dt><i class="bi bi-droplet-half" aria-hidden="true"></i>Humedad relativa</dt>
+                  <dd>{{ numero(c.resumen.humedad.promedio, 0) }}<small> %</small></dd>
+                  <span class="rango">{{ numero(c.resumen.humedad.minimo, 0) }} a {{ numero(c.resumen.humedad.maximo, 0) }} %</span>
+                </div>
+                @if (c.resumen.humedadAbsoluta; as ha) {
+                  @if (ha.lecturas > 0) {
+                    <div>
+                      <dt><i class="bi bi-moisture" aria-hidden="true"></i>Humedad absoluta</dt>
+                      <dd>{{ numero(ha.promedio, 1) }}<small> g/m³</small></dd>
+                      <span class="rango">{{ numero(ha.minimo, 1) }} a {{ numero(ha.maximo, 1) }} g/m³</span>
+                    </div>
+                  }
+                }
+                <div>
+                  <dt><i class="bi bi-brightness-high" aria-hidden="true"></i>Luz</dt>
+                  <dd>{{ numero(c.resumen.luminosidad.promedio, 0) }}<small> lux</small></dd>
+                  <span class="rango">máx. {{ numero(c.resumen.luminosidad.maximo, 0) }} lux</span>
+                </div>
+              </dl>
+
+              <!-- Gráficos hora por hora: uno por medida (cada una tiene su unidad) -->
+              @if (c.serie && c.serie.length > 1) {
+                <div class="clima-graficos">
+                  <app-grafico-lineas titulo="Temperatura" unidad="°C" [series]="serieTemperatura()"
+                                      [franja]="franjaTemperatura()" [bandas]="bandasFavorables()" [huecoMaximoHoras]="1"
+                                      textoBandas="Horas en que se cumplió el umbral" />
+                  <app-grafico-lineas titulo="Humedad relativa" unidad="%" [series]="serieHumedad()" [decimales]="0"
+                                      [franja]="franjaHumedad()" [bandas]="bandasFavorables()" [huecoMaximoHoras]="1"
+                                      textoBandas="Horas en que se cumplió el umbral" />
+                </div>
+              }
+
+              @if (condicion(); as cond) {
+                <div class="umbral">
+                  <p class="mb-1">
+                    <app-origen tipo="literatura" class="me-1" />
+                    <strong>Lo que favorece a {{ cond.enfermedad.toLowerCase() }}:</strong> {{ textoUmbral(cond) }}.
+                    @if (cond.umbral.provisional) { <span class="insignia insignia-pendiente ms-1">Umbral provisional</span> }
+                    @if (cond.umbral.referencia; as ref) {
+                      <a [href]="ref.enlace" target="_blank" rel="noopener" class="ms-1">{{ ref.citaCorta }}</a>
+                    }
+                  </p>
+                  <p class="mb-0">
+                    @if (cond.favorable) {
+                      Se cumplió en {{ cond.periodos.length }} {{ cond.periodos.length === 1 ? 'periodo' : 'periodos' }}, con {{ numero(cond.horasFavorables, 1) }} h en total.
+                    } @else {
+                      No se cumplió en esos días.
+                    }
+                  </p>
+                </div>
+              }
+
+              <p class="texto-tenue small mt-3 mb-0">
+                {{ numero(c.resumen.lecturas) }} lecturas de los sensores de la parcela. {{ c.nota }}
+                <a [routerLink]="['/fincas', d.fincaId, 'parcelas', d.parcelaId]" [queryParams]="{ pestana: 'clima' }">Ver todo el clima</a>
+              </p>
+            }
+          }
+        </section>
+
+        <!-- Qué hacer -->
+        <section class="panel-blanco bloque" aria-labelledby="titulo-recomendaciones">
+          <h2 id="titulo-recomendaciones">{{ esSana() ? 'La hoja está sana' : 'Qué hacer' }}</h2>
+          @if (recomendaciones().length === 0) {
+            <p class="texto-tenue mb-0">No hay recomendaciones registradas para esta enfermedad.</p>
+          } @else {
+            <p class="texto-tenue small">Medidas generales tomadas de fuentes científicas y oficiales. Un técnico debe revisarlas
+              antes de aplicarlas en su finca; las que ya revisó llevan su aporte.</p>
+          }
+          @for (grupo of recomendaciones(); track grupo.tipo) {
+            <h3 class="tipo-recomendacion">{{ grupo.tipo }}</h3>
+            <ul class="recomendaciones">
+              @for (r of grupo.lista; track r.id) {
+                <li>
+                  {{ r.descripcion }}
+                  <span class="fuente">
+                    @if (r.estado === 'validada') {
+                      <app-origen tipo="tecnico" texto="Validada por el técnico" />
+                    } @else {
+                      <app-origen tipo="literatura" texto="Referencial" />
+                    }
+                    @if (r.referencia; as ref) {
+                      <a [href]="ref.enlace" target="_blank" rel="noopener">{{ ref.citaCorta }}</a>
+                    } @else {
+                      {{ r.fuente }}
+                    }
+                  </span>
+                  @if (r.estado === 'validada' && r.notaTecnico) {
+                    <span class="aporte"><strong>Aporte de {{ r.validadaPor }}:</strong> {{ r.notaTecnico }}</span>
+                  }
+                </li>
+              }
+            </ul>
+          }
+        </section>
+
+        <!-- Revisión del técnico -->
+        <section class="panel-blanco bloque" aria-labelledby="titulo-revision">
+          <h2 id="titulo-revision">Revisión del técnico</h2>
+
+          @if (d.estado === 'pendiente') {
+            <p class="texto-tenue">Ningún técnico ha revisado todavía este resultado.</p>
+          } @else {
+            <dl class="datos-grilla mb-3">
+              <div><dt>Revisado por</dt><dd>{{ d.revisadoPor }}</dd></div>
+              <div><dt>Fecha</dt><dd>{{ fechaHora(d.fechaRevision) }}</dd></div>
+            </dl>
+            @if (d.observaciones) { <p class="texto-libre">{{ d.observaciones }}</p> }
+          }
+
+          @if (esTecnico) {
+            @if (!revisando()) {
+              <button type="button" class="btn" [class.btn-agv]="d.estado === 'pendiente'" [class.btn-outline-secondary]="d.estado !== 'pendiente'"
+                      (click)="abrirRevision()">
+                {{ d.estado === 'pendiente' ? 'Revisar diagnóstico' : 'Cambiar revisión' }}
+              </button>
+            } @else {
+              <form [formGroup]="formulario" (ngSubmit)="guardarRevision()" class="revision" novalidate>
+                <fieldset>
+                  <legend class="form-label fw-bold">¿El resultado del modelo ({{ d.enfermedad }}) es correcto?</legend>
+                  <div class="form-check">
+                    <input class="form-check-input" type="radio" id="rev-confirmar" value="confirmado" formControlName="estado">
+                    <label class="form-check-label" for="rev-confirmar">Sí, confirmar</label>
+                  </div>
+                  <div class="form-check">
+                    <input class="form-check-input" type="radio" id="rev-corregir" value="corregido" formControlName="estado">
+                    <label class="form-check-label" for="rev-corregir">No, es otra enfermedad</label>
+                  </div>
+                </fieldset>
+
+                @if (formulario.controls.estado.value === 'corregido') {
+                  <div class="mt-3">
+                    <label for="rev-enfermedad" class="form-label fw-bold">Enfermedad correcta</label>
+                    <select id="rev-enfermedad" class="form-select" formControlName="enfermedadId">
+                      <option [ngValue]="null" disabled>Seleccione</option>
+                      @for (e of opcionesCorreccion(); track e.id) {
+                        <option [ngValue]="e.id">{{ e.nombre }}</option>
+                      }
+                    </select>
+                  </div>
+                }
+
+                <div class="mt-3">
+                  <label for="rev-observaciones" class="form-label fw-bold">Observaciones <span class="opcional">(opcional)</span></label>
+                  <textarea id="rev-observaciones" class="form-control" rows="3" maxlength="1000" formControlName="observaciones"
+                            placeholder="Ej.: lesiones típicas en el haz; se observan también en hojas vecinas."></textarea>
+                </div>
+
+                @if (errorRevision()) {
+                  <div class="alert alert-danger py-2 mt-3 mb-0" role="alert">{{ errorRevision() }}</div>
+                }
+
+                <div class="d-flex flex-wrap gap-2 mt-3">
+                  <button type="submit" class="btn btn-agv" [disabled]="guardando()">
+                    @if (guardando()) { <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span> }
+                    Guardar revisión
+                  </button>
+                  <button type="button" class="btn btn-outline-secondary" (click)="revisando.set(false)" [disabled]="guardando()">Cancelar</button>
+                </div>
+              </form>
+            }
+          }
+        </section>
+
+        <!-- Tratamiento -->
+        @if (esTecnico && !esSana()) {
+          <section class="panel-blanco bloque" aria-labelledby="titulo-tratamiento">
+            <h2 id="titulo-tratamiento">Tratamiento</h2>
+            @if (d.estado === 'pendiente') {
+              <p class="texto-tenue mb-0">Para crear un tratamiento, primero revise el diagnóstico.</p>
+            } @else {
+              <p class="texto-tenue">Registre el plan de manejo para {{ final()?.nombre }} en esta parcela y dé seguimiento a su evolución.</p>
+              <a [routerLink]="['/tratamientos/nuevo']" [queryParams]="{ diagnostico: d.id }" class="btn btn-agv">Crear tratamiento</a>
+            }
+          </section>
+        }
+
+        <p class="aviso">{{ d.aviso }}</p>
+      </div>
+    </div>
+  }
+}

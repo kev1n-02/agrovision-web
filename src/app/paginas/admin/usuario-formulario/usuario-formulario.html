@@ -1,0 +1,150 @@
+<div class="formulario-pagina">
+  <nav aria-label="Ruta de navegación">
+    <ol class="migas">
+      <li><a routerLink="/usuarios">Usuarios</a></li>
+      <li aria-current="page">{{ esEdicion ? (usuario()?.nombres ?? 'Editar') : 'Nuevo usuario' }}</li>
+    </ol>
+  </nav>
+
+  <header class="mb-4">
+    <h1 class="titulo-pagina">{{ esEdicion ? 'Editar usuario' : 'Nuevo usuario' }}</h1>
+    @if (usuario(); as u) { <p class="subtitulo">Cédula {{ u.cedula }}</p> }
+  </header>
+
+  @if (cargando()) {
+    <p class="texto-tenue" role="status"><span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Cargando</p>
+  } @else if (errorCarga()) {
+    <div class="alert alert-danger" role="alert">
+      <p class="mb-2">{{ errorCarga() }}</p>
+      <a routerLink="/usuarios" class="btn btn-sm btn-outline-danger">Volver a usuarios</a>
+    </div>
+  } @else {
+    <form [formGroup]="formulario" (ngSubmit)="guardar()" novalidate>
+      <div class="panel-blanco">
+        @if (errorGeneral()) { <div class="alert alert-danger py-2" role="alert">{{ errorGeneral() }}</div> }
+        <div class="row g-3">
+          @if (!esEdicion) {
+            <div class="col-sm-5">
+              <label for="cedula" class="form-label">Cédula</label>
+              <input id="cedula" class="form-control" formControlName="cedula" maxlength="10" inputmode="numeric"
+                     [class.is-invalid]="!!errorDe('cedula')" [attr.aria-describedby]="errorDe('cedula') ? 'e-cedula' : null">
+              @if (errorDe('cedula'); as m) { <div id="e-cedula" class="invalid-feedback">{{ m }}</div> }
+            </div>
+          }
+          <div [class.col-sm-7]="!esEdicion" [class.col-12]="esEdicion">
+            <label for="nombres" class="form-label">Nombres y apellidos</label>
+            <input id="nombres" class="form-control" formControlName="nombres" maxlength="150" autocomplete="name"
+                   [class.is-invalid]="!!errorDe('nombres')" [attr.aria-describedby]="errorDe('nombres') ? 'e-nombres' : null">
+            @if (errorDe('nombres'); as m) { <div id="e-nombres" class="invalid-feedback">{{ m }}</div> }
+          </div>
+          <div class="col-12">
+            <label for="correo" class="form-label">Correo</label>
+            <input id="correo" type="email" class="form-control" formControlName="correo" autocomplete="email"
+                   [class.is-invalid]="!!errorDe('correo')" [attr.aria-describedby]="errorDe('correo') ? 'e-correo' : null">
+            @if (errorDe('correo'); as m) { <div id="e-correo" class="invalid-feedback">{{ m }}</div> }
+          </div>
+
+          <fieldset class="col-12">
+            <legend class="form-label fw-bold fs-6">Rol</legend>
+            @for (r of roles; track r.valor) {
+              <div class="form-check mb-2">
+                <input class="form-check-input" type="radio" [id]="'rol-' + r.valor" [value]="r.valor" formControlName="rol">
+                <label class="form-check-label" [for]="'rol-' + r.valor">
+                  <strong>{{ nombreRol[r.valor] }}</strong>
+                  <span class="d-block texto-tenue small">{{ r.ayuda }}</span>
+                </label>
+              </div>
+            }
+            @if (esUnoMismo) { <p class="texto-tenue small mb-0">No puede cambiar su propio rol.</p> }
+          </fieldset>
+
+          @if (!esEdicion) {
+            <div class="col-12">
+              <label for="contrasena" class="form-label">Contraseña inicial</label>
+              <div class="input-group has-validation">
+                <input id="contrasena" class="form-control" formControlName="contrasena" autocomplete="new-password"
+                       [type]="verContrasena() ? 'text' : 'password'"
+                       [class.is-invalid]="!!errorDe('contrasena')" [attr.aria-describedby]="errorDe('contrasena') ? 'e-contrasena' : 'a-contrasena'">
+                <button type="button" class="btn btn-outline-secondary" (click)="verContrasena.set(!verContrasena())"
+                        [attr.aria-label]="verContrasena() ? 'Ocultar contraseña' : 'Mostrar contraseña'">
+                  <i class="bi" [class.bi-eye]="!verContrasena()" [class.bi-eye-slash]="verContrasena()" aria-hidden="true"></i>
+                </button>
+                @if (errorDe('contrasena'); as m) { <div id="e-contrasena" class="invalid-feedback">{{ m }}</div> }
+              </div>
+              @if (!errorDe('contrasena')) {
+                <div id="a-contrasena" class="form-text">Mínimo 8 caracteres, con letras y números. Entréguela al usuario: en su primer ingreso el sistema le pedirá cambiarla.</div>
+              }
+            </div>
+          }
+        </div>
+      </div>
+
+      <div class="acciones-formulario">
+        <button type="submit" class="btn btn-agv" [disabled]="guardando()">
+          @if (guardando()) { <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Guardando }
+          @else { {{ esEdicion ? 'Guardar cambios' : 'Crear usuario' }} }
+        </button>
+        <a routerLink="/usuarios" class="btn btn-outline-secondary">Cancelar</a>
+      </div>
+    </form>
+
+    @if (usuario(); as u) {
+      @if (!esUnoMismo && u.activo) {
+        <section class="zona-estado" aria-labelledby="titulo-clave">
+          <h2 id="titulo-clave">Restablecer contraseña</h2>
+          @if (claveTemporal(); as clave) {
+            <p class="mb-2" role="status">Contraseña temporal de {{ u.nombres }}:</p>
+            <div class="input-group mb-2 clave-temporal">
+              <input class="form-control font-monospace fs-5" [value]="clave" readonly aria-label="Contraseña temporal">
+              <button type="button" class="btn btn-outline-secondary" (click)="copiarClave()">
+                <i class="bi" [class.bi-clipboard]="!copiada()" [class.bi-clipboard-check]="copiada()" aria-hidden="true"></i>
+                {{ copiada() ? 'Copiada' : 'Copiar' }}
+              </button>
+            </div>
+            <p class="texto-tenue small mb-0">
+              Se muestra solo esta vez. Entréguela al usuario en persona; al ingresar deberá crear una propia.
+            </p>
+          } @else {
+            <p class="texto-tenue mb-3">
+              Para cuando el usuario olvidó su contraseña. Se genera una temporal y su contraseña anterior deja de funcionar.
+              @if (u.debeCambiarContrasena) { <br>Este usuario todavía no ha cambiado su contraseña temporal. }
+            </p>
+            @if (!confirmandoClave()) {
+              <button type="button" class="btn btn-outline-secondary" (click)="confirmandoClave.set(true)">Restablecer contraseña</button>
+            } @else {
+              <p class="fw-bold mb-2" role="alert">¿Restablecer la contraseña de {{ u.nombres }}?</p>
+              <div class="d-flex flex-wrap gap-2">
+                <button type="button" class="btn btn-agv" [disabled]="restableciendo()" (click)="restablecerContrasena()">
+                  @if (restableciendo()) { <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span> }
+                  Sí, restablecer
+                </button>
+                <button type="button" class="btn btn-outline-secondary" [disabled]="restableciendo()" (click)="confirmandoClave.set(false)">No</button>
+              </div>
+            }
+          }
+        </section>
+      }
+      @if (!esUnoMismo) {
+        <section class="zona-estado" aria-labelledby="titulo-estado">
+          @if (u.activo) {
+            <h2 id="titulo-estado">Desactivar usuario</h2>
+            <p class="texto-tenue mb-3">No podrá ingresar al sistema; su sesión actual se cierra en la siguiente acción. Sus registros se conservan.</p>
+            @if (!confirmandoEstado()) {
+              <button type="button" class="btn btn-outline-danger" (click)="confirmandoEstado.set(true)">Desactivar usuario</button>
+            } @else {
+              <p class="fw-bold mb-2" role="alert">¿Desactivar a {{ u.nombres }}?</p>
+              <div class="d-flex flex-wrap gap-2">
+                <button type="button" class="btn btn-danger" [disabled]="cambiandoEstado()" (click)="cambiarEstado(false)">Sí, desactivar</button>
+                <button type="button" class="btn btn-outline-secondary" [disabled]="cambiandoEstado()" (click)="confirmandoEstado.set(false)">No</button>
+              </div>
+            }
+          } @else {
+            <h2 id="titulo-estado">Usuario desactivado</h2>
+            <p class="texto-tenue mb-3">Al activarlo podrá volver a ingresar con su contraseña.</p>
+            <button type="button" class="btn btn-agv" [disabled]="cambiandoEstado()" (click)="cambiarEstado(true)">Activar usuario</button>
+          }
+        </section>
+      }
+    }
+  }
+</div>

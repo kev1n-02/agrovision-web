@@ -1,0 +1,212 @@
+<nav aria-label="Ruta de navegación">
+  <ol class="migas">
+    <li><a routerLink="/tratamientos">Tratamientos</a></li>
+    <li aria-current="page">Tratamiento {{ id }}</li>
+  </ol>
+</nav>
+
+@if (cargando()) {
+  <p class="texto-tenue" role="status"><span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Cargando tratamiento</p>
+} @else if (error()) {
+  <div class="alert alert-danger" role="alert">
+    <p class="mb-2">{{ error() }}</p>
+    <a routerLink="/tratamientos" class="btn btn-sm btn-outline-danger">Volver a tratamientos</a>
+  </div>
+} @else {
+  @if (tratamiento(); as t) {
+    <header class="encabezado-pagina">
+      <div>
+        <h1 class="titulo-pagina d-flex align-items-center flex-wrap gap-2">
+          <span class="punto-enfermedad grande" [style.background]="colorEnfermedad(t.codigo)" aria-hidden="true"></span>
+          {{ t.enfermedad }}
+          <span class="insignia insignia-{{ t.estado }}">{{ nombreEstado[t.estado] }}</span>
+        </h1>
+        <p class="subtitulo">
+          <a [routerLink]="['/fincas', t.fincaId, 'parcelas', t.parcelaId]">{{ t.finca }}, parcela {{ t.parcela }}</a>.
+          Responsable: {{ t.responsable }}.
+        </p>
+      </div>
+      @if (puedeModificar()) {
+        <a [routerLink]="['/tratamientos', t.id, 'editar']" class="btn btn-outline-secondary">
+          <i class="bi bi-pencil me-1" aria-hidden="true"></i>Editar plan
+        </a>
+      }
+    </header>
+
+    <!-- ===== Evolución: lo más importante ===== -->
+    <section class="panel-blanco bloque" aria-labelledby="titulo-evolucion">
+      <h2 id="titulo-evolucion">Evolución de la incidencia</h2>
+      <p class="tendencia" [class.mejora]="t.evolucion.tendencia === 'disminuye'" [class.empeora]="t.evolucion.tendencia === 'aumenta'">
+        {{ textoTendencia() }}
+      </p>
+
+      @if (t.evolucion.evaluaciones > 0) {
+        <dl class="cifras">
+          <div><dt>Línea base</dt><dd>{{ enPorcentaje(t.evolucion.lineaBase) }}</dd></div>
+          <div><dt>Última evaluación</dt><dd>{{ enPorcentaje(t.evolucion.actual) }}</dd></div>
+          <div>
+            <dt>Variación</dt>
+            <dd>
+              @if (t.evolucion.variacionPorcentual !== null) {
+                {{ t.evolucion.variacionPorcentual > 0 ? '+' : '' }}{{ enPorcentaje(t.evolucion.variacionPorcentual) }}
+              } @else { — }
+            </dd>
+          </div>
+        </dl>
+      }
+
+      @if (serieIncidencia().length > 0) {
+        <div class="graficos-evolucion">
+          <app-grafico-lineas titulo="Incidencia por evaluación" unidad="%" [series]="serieIncidencia()" [conHora]="false" />
+          @if (serieSeveridad().length > 0) {
+            <app-grafico-lineas titulo="Severidad (escala 0 a 5)" unidad="grado" [series]="serieSeveridad()" [conHora]="false" [decimales]="0" />
+          }
+        </div>
+        <p class="texto-tenue small mb-0">Incidencia = hojas afectadas ÷ hojas evaluadas × 100.</p>
+      }
+    </section>
+
+    <div class="columnas" [class.una-columna]="!puedeModificar()">
+      <!-- ===== El plan ===== -->
+      <section class="panel-blanco bloque" aria-labelledby="titulo-plan">
+        <h2 id="titulo-plan">Plan de manejo</h2>
+        <dl class="plan">
+          <dt>Objetivo</dt><dd class="texto-libre">{{ t.objetivo }}</dd>
+          <dt>Acciones</dt><dd class="texto-libre">{{ t.acciones }}</dd>
+          <dt>Tipo de control</dt><dd>{{ nombreTipoControl[t.tipoControl] }}</dd>
+          @if (t.tipoControl !== 'cultural') {
+            <dt>Producto</dt>
+            <dd>
+              {{ t.producto || 'Sin indicar' }}
+              @if (t.ingredienteActivo) { <span class="texto-tenue">({{ t.ingredienteActivo }})</span> }
+              <dl class="etiqueta-producto">
+                <div><dt>Registro Agrocalidad</dt><dd>{{ t.registroAgrocalidad || '—' }}</dd></div>
+                <div><dt>Dosis de etiqueta</dt><dd>{{ t.dosis || '—' }}</dd></div>
+                <div><dt>Carencia</dt><dd>{{ t.carenciaDias === null ? '—' : t.carenciaDias + ' días' }}</dd></div>
+                <div><dt>Reingreso</dt><dd>{{ t.reingresoHoras === null ? '—' : t.reingresoHoras + ' h' }}</dd></div>
+              </dl>
+              @if (t.epp) { <span class="d-block small mt-1"><strong>Protección:</strong> {{ t.epp }}</span> }
+            </dd>
+          }
+          <dt>Fechas</dt>
+          <dd>Desde {{ fecha(t.fechaInicio) }}{{ t.fechaFin ? ' hasta ' + fecha(t.fechaFin) : '' }}</dd>
+          @if (t.diagnosticoId) {
+            <dt>Origen</dt><dd><a [routerLink]="['/diagnosticos', t.diagnosticoId]">Diagnóstico {{ t.diagnosticoId }}</a></dd>
+          }
+        </dl>
+      </section>
+
+      <!-- ===== Registrar evaluación ===== -->
+      @if (puedeModificar()) {
+        <section class="panel-blanco bloque" aria-labelledby="titulo-nueva">
+          <h2 id="titulo-nueva">Registrar evaluación</h2>
+          <form [formGroup]="formulario" (ngSubmit)="registrarEvaluacion()" novalidate>
+            @if (errorEvaluacion()) {
+              <div class="alert alert-danger py-2" role="alert">{{ errorEvaluacion() }}</div>
+            }
+            <div class="row g-3">
+              <div class="col-sm-6">
+                <label for="ev-fecha" class="form-label fw-bold">Fecha</label>
+                <input id="ev-fecha" type="date" class="form-control" formControlName="fecha" [min]="t.fechaInicio" [max]="hoy"
+                       [class.is-invalid]="!!errorDe('fecha')" [attr.aria-describedby]="errorDe('fecha') ? 'error-ev-fecha' : null">
+                @if (errorDe('fecha'); as mensaje) { <div id="error-ev-fecha" class="invalid-feedback">{{ mensaje }}</div> }
+              </div>
+              <div class="col-sm-6">
+                <label for="ev-severidad" class="form-label fw-bold">Severidad <span class="opcional">(opcional)</span></label>
+                <select id="ev-severidad" class="form-select" formControlName="severidad">
+                  <option [ngValue]="null">Sin registrar</option>
+                  @for (s of escala; track s.valor) { <option [ngValue]="s.valor">{{ s.texto }}</option> }
+                </select>
+              </div>
+              <div class="col-6">
+                <label for="ev-evaluadas" class="form-label fw-bold">Hojas evaluadas</label>
+                <input id="ev-evaluadas" type="number" min="1" step="1" inputmode="numeric" class="form-control" formControlName="hojasEvaluadas"
+                       [class.is-invalid]="!!errorDe('hojasEvaluadas')" [attr.aria-describedby]="errorDe('hojasEvaluadas') ? 'error-ev-evaluadas' : null">
+                @if (errorDe('hojasEvaluadas'); as mensaje) { <div id="error-ev-evaluadas" class="invalid-feedback">{{ mensaje }}</div> }
+              </div>
+              <div class="col-6">
+                <label for="ev-afectadas" class="form-label fw-bold">Hojas afectadas</label>
+                <input id="ev-afectadas" type="number" min="0" step="1" inputmode="numeric" class="form-control" formControlName="hojasAfectadas"
+                       [class.is-invalid]="!!errorDe('hojasAfectadas')" [attr.aria-describedby]="errorDe('hojasAfectadas') ? 'error-ev-afectadas' : null">
+                @if (errorDe('hojasAfectadas'); as mensaje) { <div id="error-ev-afectadas" class="invalid-feedback">{{ mensaje }}</div> }
+              </div>
+              @if (incidenciaPrevia(); as previa) {
+                <p class="col-12 mb-0" role="status">Incidencia de esta evaluación: <strong>{{ previa }}</strong></p>
+              }
+              <div class="col-12">
+                <label for="ev-observaciones" class="form-label fw-bold">Observaciones <span class="opcional">(opcional)</span></label>
+                <textarea id="ev-observaciones" class="form-control" rows="2" maxlength="1000" formControlName="observaciones"></textarea>
+              </div>
+            </div>
+            <button type="submit" class="btn btn-agv mt-3" [disabled]="guardando()">
+              @if (guardando()) { <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span> }
+              Registrar evaluación
+            </button>
+          </form>
+        </section>
+      }
+    </div>
+
+    <!-- ===== Evaluaciones registradas ===== -->
+    <section class="mb-4" aria-labelledby="titulo-evaluaciones">
+      <h2 id="titulo-evaluaciones" class="h5 fw-bold mb-3">Evaluaciones en campo</h2>
+      @if (t.evaluaciones.length === 0) {
+        <div class="panel-blanco"><p class="vacio-texto">Todavía no hay evaluaciones registradas.</p></div>
+      } @else {
+        <table class="tabla-agv">
+          <thead>
+            <tr>
+              <th scope="col">Fecha</th>
+              <th scope="col" class="numero">Evaluadas</th>
+              <th scope="col" class="numero">Afectadas</th>
+              <th scope="col" class="numero">Incidencia</th>
+              <th scope="col" class="numero">Severidad</th>
+              <th scope="col">Observaciones</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (e of t.evaluaciones; track e.id) {
+              <tr>
+                <td class="sin-etiqueta fw-bold">{{ fecha(e.fecha) }} <span class="secundario fw-normal">{{ e.registradoPor }}</span></td>
+                <td data-etiqueta="Evaluadas" class="numero">{{ numero(e.hojasEvaluadas) }}</td>
+                <td data-etiqueta="Afectadas" class="numero">{{ numero(e.hojasAfectadas) }}</td>
+                <td data-etiqueta="Incidencia" class="numero fw-bold">{{ incidencia(e.hojasAfectadas, e.hojasEvaluadas) }}</td>
+                <td data-etiqueta="Severidad" class="numero">{{ e.severidad ?? '—' }}</td>
+                <td data-etiqueta="Observaciones" class="texto-libre">{{ e.observaciones || '—' }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      }
+    </section>
+
+    <!-- ===== Cerrar o cancelar ===== -->
+    @if (puedeModificar()) {
+      <section class="zona-estado" aria-labelledby="titulo-terminar">
+        <h2 id="titulo-terminar">Terminar el tratamiento</h2>
+        <p class="texto-tenue">
+          <strong>Cerrar</strong> cuando el plan terminó (se necesita al menos una evaluación).
+          <strong>Cancelar</strong> si se suspendió. Después ya no se podrá modificar.
+        </p>
+        <div class="d-flex flex-wrap align-items-end gap-2">
+          <div>
+            <label for="fecha-fin" class="form-label fw-bold">Fecha de fin</label>
+            <input id="fecha-fin" type="date" class="form-control" [value]="fechaFin()" [min]="t.fechaInicio" (change)="elegirFechaFin($event)">
+          </div>
+          <button type="button" class="btn btn-agv" [disabled]="cambiandoEstado() || t.evaluaciones.length === 0" (click)="cambiarEstado('cerrado')">
+            Cerrar tratamiento
+          </button>
+          @if (!confirmandoCancelar()) {
+            <button type="button" class="btn btn-outline-danger" [disabled]="cambiandoEstado()" (click)="confirmandoCancelar.set(true)">Cancelar tratamiento</button>
+          } @else {
+            <button type="button" class="btn btn-danger" [disabled]="cambiandoEstado()" (click)="cambiarEstado('cancelado')">Sí, cancelar</button>
+            <button type="button" class="btn btn-outline-secondary" [disabled]="cambiandoEstado()" (click)="confirmandoCancelar.set(false)">No</button>
+          }
+        </div>
+        @if (t.evaluaciones.length === 0) {
+          <p class="texto-tenue small mt-2 mb-0">Registre al menos una evaluación para poder cerrarlo.</p>
+        }
+      </section>
+    }
+  }
+}

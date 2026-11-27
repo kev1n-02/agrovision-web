@@ -1,0 +1,31 @@
+@if (cargando()) {
+  <p class="texto-tenue mb-0" role="status"><span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Cargando fincas</p>
+} @else if (error()) {
+  <div class="alert alert-danger mb-0" role="alert">{{ error() }}</div>
+} @else if (fincas().length === 0) {
+  <p class="mb-2">No hay fincas activas.</p>
+  <a routerLink="/fincas" class="btn btn-agv btn-sm">Ir a fincas</a>
+} @else {
+  <div class="row g-3">
+    <div class="col-sm-6">
+      <label for="sel-finca" class="form-label fw-bold">Finca</label>
+      <select id="sel-finca" class="form-select" (change)="elegirFinca($event)" [disabled]="deshabilitado()">
+        <option value="" [selected]="fincaId() === null">Seleccione</option>
+        @for (f of fincas(); track f.id) {
+          <option [value]="f.id" [selected]="f.id === fincaId()">{{ f.nombre }}</option>
+        }
+      </select>
+    </div>
+    <div class="col-sm-6">
+      <label for="sel-parcela" class="form-label fw-bold">Parcela</label>
+      <select id="sel-parcela" class="form-select" (change)="elegirParcela($event)" [disabled]="fincaId() === null || deshabilitado()">
+        <option value="" [selected]="parcelaId() === null">
+          {{ fincaId() === null ? 'Primero elija la finca' : (parcelas().length === 0 ? 'Sin parcelas activas' : 'Seleccione') }}
+        </option>
+        @for (p of parcelas(); track p.id) {
+          <option [value]="p.id" [selected]="p.id === parcelaId()">{{ p.codigo }} ({{ p.variedad }})</option>
+        }
+      </select>
+    </div>
+  </div>
+}

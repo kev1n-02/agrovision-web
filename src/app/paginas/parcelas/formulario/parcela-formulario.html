@@ -1,0 +1,147 @@
+<div class="formulario-pagina">
+  <nav aria-label="Ruta de navegación">
+    <ol class="migas">
+      <li><a routerLink="/fincas">Fincas</a></li>
+      <li><a [routerLink]="['/fincas', fincaId]">{{ finca()?.nombre ?? 'Finca' }}</a></li>
+      <li aria-current="page">{{ esEdicion ? 'Editar parcela' : 'Agregar parcela' }}</li>
+    </ol>
+  </nav>
+
+  <header class="mb-4">
+    <h1 class="titulo-pagina">
+      @if (esEdicion) { Editar parcela {{ parcela()?.codigo }} } @else { Agregar parcela }
+    </h1>
+    @if (finca(); as f) {
+      <p class="subtitulo">En la finca {{ f.nombre }}. Los campos sin la marca «opcional» son obligatorios.</p>
+    }
+  </header>
+
+  @if (cargando()) {
+    <p class="texto-tenue" role="status">
+      <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Cargando
+    </p>
+  } @else if (errorCarga()) {
+    <div class="alert alert-danger" role="alert">
+      <p class="mb-2">{{ errorCarga() }}</p>
+      <a [routerLink]="['/fincas', fincaId]" class="btn btn-sm btn-outline-danger">Volver a la finca</a>
+    </div>
+  } @else {
+    <form [formGroup]="formulario" (ngSubmit)="guardar()" novalidate>
+      <div class="panel-blanco">
+        @if (errorGeneral()) {
+          <div class="alert alert-danger py-2" role="alert">{{ errorGeneral() }}</div>
+        }
+
+        <div class="row g-3">
+          <div class="col-sm-5">
+            <label for="codigo" class="form-label">Código</label>
+            <input id="codigo" class="form-control" formControlName="codigo" maxlength="20"
+                   placeholder="Ej.: P-01" autocapitalize="characters"
+                   [class.is-invalid]="!!errorDe('codigo')"
+                   [attr.aria-describedby]="errorDe('codigo') ? 'error-codigo' : 'ayuda-codigo'">
+            @if (errorDe('codigo'); as mensaje) {
+              <div id="error-codigo" class="invalid-feedback">{{ mensaje }}</div>
+            } @else {
+              <div id="ayuda-codigo" class="form-text">No puede repetirse dentro de la finca.</div>
+            }
+          </div>
+
+          <div class="col-sm-7">
+            <label for="variedad" class="form-label">Variedad de manzano</label>
+            <input id="variedad" class="form-control" formControlName="variedad" maxlength="80"
+                   list="lista-variedades" placeholder="Elija o escriba la variedad"
+                   [class.is-invalid]="!!errorDe('variedad')"
+                   [attr.aria-describedby]="errorDe('variedad') ? 'error-variedad' : null">
+            <datalist id="lista-variedades">
+              @for (variedad of variedades; track variedad) {
+                <option [value]="variedad"></option>
+              }
+            </datalist>
+            @if (errorDe('variedad'); as mensaje) {
+              <div id="error-variedad" class="invalid-feedback">{{ mensaje }}</div>
+            }
+          </div>
+
+          <div class="col-sm-6">
+            <label for="superficie" class="form-label">Superficie</label>
+            <div class="input-group has-validation">
+              <input id="superficie" type="number" class="form-control" formControlName="superficie"
+                     min="0.01" step="0.01" inputmode="decimal"
+                     [class.is-invalid]="!!errorDe('superficie')"
+                     [attr.aria-describedby]="errorDe('superficie') ? 'error-superficie' : 'ayuda-superficie'">
+              <span class="input-group-text">m²</span>
+              @if (errorDe('superficie'); as mensaje) {
+                <div id="error-superficie" class="invalid-feedback">{{ mensaje }}</div>
+              }
+            </div>
+            @if (!errorDe('superficie')) {
+              <div id="ayuda-superficie" class="form-text">{{ hectareas() ?? '1 hectárea = 10.000 m².' }}</div>
+            }
+          </div>
+
+          <div class="col-sm-6">
+            <label for="numeroArboles" class="form-label">Número de árboles <span class="opcional">(opcional)</span></label>
+            <input id="numeroArboles" type="number" class="form-control" formControlName="numeroArboles"
+                   min="1" step="1" inputmode="numeric"
+                   [class.is-invalid]="!!errorDe('numeroArboles')"
+                   [attr.aria-describedby]="errorDe('numeroArboles') ? 'error-numeroArboles' : null">
+            @if (errorDe('numeroArboles'); as mensaje) {
+              <div id="error-numeroArboles" class="invalid-feedback">{{ mensaje }}</div>
+            }
+          </div>
+
+          <div class="col-sm-6">
+            <label for="fechaPlantacion" class="form-label">Fecha de plantación <span class="opcional">(opcional)</span></label>
+            <input id="fechaPlantacion" type="date" class="form-control" formControlName="fechaPlantacion"
+                   [max]="hoy"
+                   [class.is-invalid]="!!errorDe('fechaPlantacion')"
+                   [attr.aria-describedby]="errorDe('fechaPlantacion') ? 'error-fechaPlantacion' : null">
+            @if (errorDe('fechaPlantacion'); as mensaje) {
+              <div id="error-fechaPlantacion" class="invalid-feedback">{{ mensaje }}</div>
+            }
+          </div>
+        </div>
+      </div>
+
+      <div class="acciones-formulario">
+        <button type="submit" class="btn btn-agv" [disabled]="guardando()">
+          @if (guardando()) {
+            <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Guardando
+          } @else {
+            {{ esEdicion ? 'Guardar cambios' : 'Agregar parcela' }}
+          }
+        </button>
+        <a [routerLink]="['/fincas', fincaId]" class="btn btn-outline-secondary">Cancelar</a>
+      </div>
+    </form>
+
+    <!-- ===== Activar o desactivar (solo al editar) ===== -->
+    @if (parcela(); as p) {
+      <section class="zona-estado" aria-labelledby="titulo-estado">
+        @if (p.activo) {
+          <h2 id="titulo-estado">Desactivar parcela</h2>
+          <p class="texto-tenue mb-3">
+            Ya no se podrán registrar diagnósticos en esta parcela. Sus diagnósticos y tratamientos anteriores se conservan.
+          </p>
+          @if (!confirmandoEstado()) {
+            <button type="button" class="btn btn-outline-danger" (click)="confirmandoEstado.set(true)">Desactivar parcela</button>
+          } @else {
+            <p class="fw-bold mb-2" role="alert">¿Desactivar la parcela {{ p.codigo }}?</p>
+            <div class="d-flex flex-wrap gap-2">
+              <button type="button" class="btn btn-danger" [disabled]="cambiandoEstado()" (click)="cambiarEstado(false)">
+                Sí, desactivar
+              </button>
+              <button type="button" class="btn btn-outline-secondary" [disabled]="cambiandoEstado()" (click)="confirmandoEstado.set(false)">
+                No, mantenerla activa
+              </button>
+            </div>
+          }
+        } @else {
+          <h2 id="titulo-estado">Parcela desactivada</h2>
+          <p class="texto-tenue mb-3">Al activarla se podrán registrar diagnósticos en ella otra vez.</p>
+          <button type="button" class="btn btn-agv" [disabled]="cambiandoEstado()" (click)="cambiarEstado(true)">Activar parcela</button>
+        }
+      </section>
+    }
+  }
+</div>

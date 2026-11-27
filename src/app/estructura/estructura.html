@@ -2,8 +2,12 @@
   <!-- ===== Barra lateral (computador) ===== -->
   <nav class="riel" aria-label="Menú principal">
     <a routerLink="/inicio" class="marca">
-      <i class="bi bi-flower1" aria-hidden="true"></i>
-      <span>AgroVision</span>
+      <img src="leafix/logo.svg" alt="" class="marca-logo">
+      <span>Leafix</span>
+    </a>
+
+    <a routerLink="/diagnosticar" class="btn riel-diagnosticar">
+      <i class="bi bi-camera-fill me-2" aria-hidden="true"></i>Diagnosticar
     </a>
 
     <ul class="riel-lista">
@@ -23,29 +27,66 @@
       }
     </ul>
 
-    <div class="riel-usuario">
-      <div class="riel-nombre">{{ auth.usuario()?.nombres }}</div>
-      <div class="riel-rol">{{ nombreRol() }}</div>
-      <button type="button" class="btn btn-sm btn-outline-light mt-2" (click)="cerrarSesion()">
-        <i class="bi bi-box-arrow-left me-1" aria-hidden="true"></i>Cerrar sesión
-      </button>
-    </div>
+    <!-- Salir, abajo del todo -->
+    <button type="button" class="riel-enlace riel-salir" (click)="cerrarSesion()">
+      <i class="bi bi-box-arrow-left" aria-hidden="true"></i>Cerrar sesión
+    </button>
   </nav>
 
   <!-- ===== Cabecera (celular) ===== -->
   <header class="cabecera-movil">
     <a routerLink="/inicio" class="marca">
-      <i class="bi bi-flower1" aria-hidden="true"></i>
-      <span>AgroVision</span>
+      <img src="leafix/logo.svg" alt="" class="marca-logo">
+      <span>Leafix</span>
+    </a>
+    <a routerLink="/inicio" fragment="atender" class="campana ms-auto me-2"
+       [attr.aria-label]="alertas() ? alertas() + ' asuntos por atender' : 'Sin asuntos por atender'">
+      <i class="bi bi-bell" aria-hidden="true"></i>
+      @if (alertas()) { <span class="campana-punto">{{ alertas() > 9 ? '9+' : alertas() }}</span> }
     </a>
     <button type="button" class="iniciales" (click)="masAbierto.set(true)" aria-label="Abrir menú de usuario">
       {{ iniciales() }}
     </button>
   </header>
 
+  <!-- ===== Barra superior (computador) ===== -->
+  <header class="barra-superior">
+    <p class="barra-fecha">{{ hoy }}</p>
+    <div class="barra-acciones">
+      <!-- Campana: cuántas cosas hay por atender (lleva al Inicio) -->
+      <a routerLink="/inicio" fragment="atender" class="campana"
+         [attr.aria-label]="alertas() ? alertas() + ' asuntos por atender' : 'Sin asuntos por atender'">
+        <i class="bi bi-bell" aria-hidden="true"></i>
+        @if (alertas()) { <span class="campana-punto">{{ alertas() > 9 ? '9+' : alertas() }}</span> }
+      </a>
+      <span class="barra-separador" aria-hidden="true"></span>
+      <!-- Usuario: abre un menú con Mi cuenta y Cerrar sesión -->
+      <div class="usuario-menu">
+        <button type="button" class="usuario-boton" (click)="usuarioAbierto.set(!usuarioAbierto())"
+                [attr.aria-expanded]="usuarioAbierto()" aria-haspopup="menu">
+          <span class="avatar" aria-hidden="true">{{ iniciales() }}</span>
+          <span class="usuario-texto">
+            <span class="usuario-nombre">{{ auth.usuario()?.nombres }}</span>
+            <span class="usuario-rol">{{ nombreRol() }}</span>
+          </span>
+          <i class="bi bi-chevron-down" aria-hidden="true"></i>
+        </button>
+        @if (usuarioAbierto()) {
+          <div class="usuario-lista" role="menu">
+            <a routerLink="/mi-cuenta" role="menuitem" (click)="usuarioAbierto.set(false)"><i class="bi bi-person" aria-hidden="true"></i>Mi cuenta</a>
+            <button type="button" role="menuitem" (click)="cerrarSesion()"><i class="bi bi-box-arrow-left" aria-hidden="true"></i>Cerrar sesión</button>
+          </div>
+        }
+      </div>
+    </div>
+  </header>
+
   <!-- ===== Contenido de cada pantalla ===== -->
   <main class="contenido">
     <router-outlet />
+
+    <!-- Pie de página: aparece al final de todas las pantallas -->
+    <footer class="pie">LEAFIX · KY TECH · KEVIN YALAMA</footer>
   </main>
 
   <!-- ===== Barra inferior (celular) ===== -->
@@ -53,10 +94,10 @@
     @for (item of menuMovil().slice(0, 2); track item.ruta) {
       <ng-container [ngTemplateOutlet]="enlaceMovil" [ngTemplateOutletContext]="{ $implicit: item }" />
     }
-    <span class="diagnosticar" aria-disabled="true" title="Se habilita en la siguiente etapa">
+    <a routerLink="/diagnosticar" routerLinkActive="activo" class="diagnosticar">
       <span class="diagnosticar-boton"><i class="bi bi-camera-fill" aria-hidden="true"></i></span>
       Diagnosticar
-    </span>
+    </a>
     @for (item of menuMovil().slice(2); track item.ruta) {
       <ng-container [ngTemplateOutlet]="enlaceMovil" [ngTemplateOutletContext]="{ $implicit: item }" />
     }
@@ -85,7 +126,6 @@
         <div>
           <div class="fw-bold">{{ auth.usuario()?.nombres }}</div>
           <div class="text-secondary small">{{ nombreRol() }}</div>
-          <div class="text-secondary small">{{ auth.usuario()?.correo }}</div>
         </div>
         <button type="button" class="btn-close" aria-label="Cerrar" (click)="masAbierto.set(false)"></button>
       </div>
@@ -104,6 +144,9 @@
           </li>
         }
       </ul>
+      <a routerLink="/mi-cuenta" class="btn btn-outline-secondary w-100 mb-2" (click)="masAbierto.set(false)">
+        <i class="bi bi-person me-1" aria-hidden="true"></i>Mi cuenta
+      </a>
       <button type="button" class="btn btn-outline-danger w-100" (click)="cerrarSesion()">
         <i class="bi bi-box-arrow-left me-1" aria-hidden="true"></i>Cerrar sesión
       </button>

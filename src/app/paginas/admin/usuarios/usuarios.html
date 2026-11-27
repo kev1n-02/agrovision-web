@@ -1,0 +1,54 @@
+<header class="encabezado-pagina">
+  <div>
+    <h1 class="titulo-pagina">Usuarios</h1>
+    <p class="subtitulo">Cuentas que pueden ingresar al sistema y su rol.</p>
+  </div>
+  <a routerLink="/usuarios/nuevo" class="btn btn-agv">
+    <i class="bi bi-person-plus me-1" aria-hidden="true"></i>Nuevo usuario
+  </a>
+</header>
+
+<div class="barra-filtros">
+  <div class="flex-grow-1" style="max-width: 24rem;">
+    <label for="buscar" class="form-label">Buscar</label>
+    <input id="buscar" type="search" class="form-control" placeholder="Nombre, correo o cédula" (input)="buscar($event)">
+  </div>
+  <div>
+    <label for="filtro-rol" class="form-label">Rol</label>
+    <select id="filtro-rol" class="form-select" (change)="cambiarRol($event)">
+      <option value="">Todos</option>
+      @for (r of roles; track r) { <option [value]="r">{{ nombreRol[r] }}</option> }
+    </select>
+  </div>
+</div>
+
+@if (cargando()) {
+  <p class="texto-tenue" role="status"><span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Cargando usuarios</p>
+} @else if (error()) {
+  <div class="alert alert-danger" role="alert">{{ error() }}</div>
+} @else if (visibles().length === 0) {
+  <div class="panel-blanco"><p class="vacio-texto">Ningún usuario coincide con la búsqueda.</p></div>
+} @else {
+  <table class="tabla-agv">
+    <thead>
+      <tr><th scope="col">Nombre</th><th scope="col">Cédula</th><th scope="col">Rol</th><th scope="col">Estado</th></tr>
+    </thead>
+    <tbody>
+      @for (u of visibles(); track u.id) {
+        <tr class="con-enlace" (click)="abrir(u.id)">
+          <td class="sin-etiqueta">
+            <a [routerLink]="['/usuarios', u.id, 'editar']" class="principal" (click)="$event.stopPropagation()">{{ u.nombres }}</a>
+            <span class="secundario">{{ u.correo }}</span>
+          </td>
+          <td data-etiqueta="Cédula">{{ u.cedula }}</td>
+          <td data-etiqueta="Rol">{{ nombreRol[u.rol] }}</td>
+          <td data-etiqueta="Estado">
+            @if (u.activo) { <span class="insignia insignia-activo">Activo</span> } @else { <span class="etiqueta-inactiva">Inactivo</span> }
+            @if (u.activo && u.debeCambiarContrasena) { <span class="insignia insignia-pendiente ms-1" title="Aún no cambia la contraseña que le entregó">Clave temporal</span> }
+          </td>
+        </tr>
+      }
+    </tbody>
+  </table>
+  <p class="texto-tenue mt-2 small">{{ visibles().length }} de {{ lista().length }} usuarios</p>
+}

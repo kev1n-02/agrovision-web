@@ -1,0 +1,169 @@
+/* ---------- Portada del informe: franja verde con la marca ---------- */
+.portada {
+  position: relative;
+  overflow: hidden;
+  background: var(--leafix-bosque);
+  color: #fff;
+  border-radius: 1rem;
+  padding: 1.4rem 1.75rem 1.5rem;
+  margin-bottom: 1.25rem;
+}
+/* El logo grande y casi transparente a la derecha: única decoración */
+.portada-fondo {
+  position: absolute;
+  right: -2.5rem;
+  top: -1.5rem;
+  width: 13rem;
+  opacity: .09;
+  pointer-events: none;
+}
+.portada-marca {
+  display: flex;
+  align-items: center;
+  gap: .45rem;
+  font-family: var(--fuente-titulos);
+  font-size: 1.15rem;
+  font-weight: 600;
+  margin-bottom: 1.4rem;
+}
+.portada-logo { width: 1.4rem; height: auto; }
+.portada-cuerpo { position: relative; z-index: 1; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: .75rem 1.5rem; }
+.portada-etiqueta { margin: 0 0 .2rem; color: var(--leafix-menta); }
+.portada-titulo {
+  font-family: var(--fuente-titulos);
+  font-size: 2.2rem;
+  font-weight: 600;
+  letter-spacing: -.015em;
+  line-height: 1.15;
+  color: #fff;
+  margin: 0 0 .25rem;
+}
+.portada-periodo { margin: 0; color: #d5e6cf; }
+.portada-acciones { position: relative; z-index: 1; display: flex; flex-wrap: wrap; gap: .5rem; margin-top: 1.25rem; }
+
+/* ---------- Resumen en cifras ---------- */
+.resumen {
+  display: grid;
+  grid-template-columns: 1fr 1.6fr 1fr 1fr 1fr;
+  background: #fff;
+  border: 1px solid var(--agv-borde);
+  border-radius: .9rem;
+  margin: 0 0 1.5rem;
+  overflow: hidden;
+}
+.resumen > div { padding: .9rem 1.1rem; }
+.resumen > div + div { border-left: 1px solid var(--agv-borde); }
+.resumen dt { font-weight: 400; font-size: .86rem; color: var(--agv-tenue); }
+.resumen dd {
+  margin: .15rem 0 0;
+  font-family: var(--fuente-titulos);
+  font-size: 1.9rem;
+  font-weight: 600;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+.resumen dd small { font-family: var(--bs-body-font-family); font-size: .9rem; font-weight: 400; color: var(--agv-tenue); }
+.resumen .resumen-texto { font-size: 1.35rem; padding-top: .25rem; }
+
+/* ---------- Fotos de las hojas ---------- */
+/* La primera foto (la más representativa) es la grande; las demás van a su lado.
+   La forma de la cuadrícula depende de cuántas fotos hay (1 a 4). */
+.galeria {
+  display: grid;
+  gap: .75rem;
+  margin-bottom: 1.25rem;
+}
+.galeria[data-cantidad="1"] { grid-template-columns: minmax(0, 24rem); grid-auto-rows: 15rem; }
+.galeria[data-cantidad="2"] { grid-template-columns: 1fr 1fr; grid-auto-rows: 14rem; }
+.galeria[data-cantidad="3"] { grid-template-columns: 2fr 1fr; grid-auto-rows: 8rem; }
+.galeria[data-cantidad="3"] .principal { grid-row: span 2; }
+.galeria[data-cantidad="4"] { grid-template-columns: 2fr 1fr; grid-auto-rows: 6.5rem; }
+.galeria[data-cantidad="4"] .principal { grid-row: span 3; }
+.galeria-foto { position: relative; margin: 0; border-radius: .7rem; overflow: hidden; }
+.galeria-enlace, .galeria-imagen { display: block; width: 100%; height: 100%; }
+.galeria-foto figcaption {
+  position: absolute;
+  inset: auto 0 0 0;
+  display: flex;
+  flex-direction: column;
+  padding: 1.5rem .7rem .55rem;
+  background: linear-gradient(transparent, rgba(8, 26, 12, .82));
+  color: #fff;
+  font-size: .85rem;
+  line-height: 1.3;
+  pointer-events: none;
+}
+.galeria-foto figcaption span { color: #dbe9d5; }
+
+.cifras {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: 1rem;
+  margin: 0 0 1.1rem;
+}
+.cifras dt { font-weight: 400; font-size: .86rem; color: var(--agv-tenue); }
+.cifras dd { margin: 0; font-size: 1.5rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.rango { font-size: .82rem; color: var(--agv-tenue); }
+
+.tratamiento + .tratamiento { border-top: 1px solid var(--agv-borde); margin-top: 1rem; padding-top: 1rem; }
+.tratamiento h3, .tratamiento h4 { font-size: 1.05rem; font-weight: 700; margin: 0 0 .25rem; }
+
+.subtitulo-seccion { font-size: 1rem; font-weight: 700; margin: 1rem 0 .4rem; }
+.seccion-cabecera + .subtitulo-seccion { margin-top: 0; }
+.recomendaciones { margin: 0; padding-left: 1.2rem; }
+.recomendaciones li { margin-bottom: .45rem; }
+.fuente { display: block; font-size: .85rem; color: var(--agv-tenue); }
+
+.propuesta { margin: 0; display: grid; grid-template-columns: 13rem minmax(0, 1fr); gap: .6rem 1.25rem; }
+.propuesta dt { font-weight: 400; color: var(--agv-tenue); }
+.propuesta dd { margin: 0; }
+
+.aviso { font-size: .85rem; color: var(--agv-tenue); }
+
+@media (max-width: 991.98px) {
+  .resumen { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .resumen > div { border-left: 0 !important; border-top: 1px solid var(--agv-borde); }
+  .resumen > div:nth-child(-n+2) { border-top: 0; }
+  .resumen .resumen-ancho { grid-column: 1 / -1; order: -1; border-top: 0; border-bottom: 1px solid var(--agv-borde); }
+}
+
+@media (max-width: 767.98px) {
+  .portada { padding: 1.2rem 1.25rem; }
+  .portada-titulo { font-size: 1.7rem; }
+  .galeria[data-cantidad] { grid-template-columns: 1fr 1fr; grid-auto-rows: 8rem; }
+  .galeria[data-cantidad] .principal { grid-column: 1 / -1; grid-row: span 2; }
+  .cifras { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .propuesta { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .propuesta dd { margin-bottom: .75rem; }
+}
+
+/* ===== Secciones del informe (versión 2) ===== */
+.seccion-cabecera { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .5rem; margin-bottom: .75rem; }
+.seccion-cabecera h2 { margin: 0; }
+.leyenda-origen { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .5rem; font-size: .82rem; color: var(--agv-tenue); margin: 0 0 1rem; }
+.destacado { padding: .7rem .9rem; border-left: 3px solid var(--agv-hoja); background: var(--agv-fondo); border-radius: 0 8px 8px 0; }
+.graficos-dobles { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.25rem; margin: 1rem 0; }
+.grafico-tratamiento { max-width: 34rem; margin: .5rem 0; }
+
+/* Ficha de enfermedad: foto a la izquierda y texto de la literatura */
+.ficha { display: grid; grid-template-columns: 8.5rem 1fr; gap: 1rem; padding: 1rem 0; border-top: 1px solid var(--agv-borde); }
+.ficha:first-of-type { border-top: 0; padding-top: 0; }
+.ficha:not(:has(.ficha-foto)) { grid-template-columns: 1fr; }
+.ficha-foto { display: block; width: 8.5rem; aspect-ratio: 1; border-radius: .6rem; overflow: hidden; background: #e4ebe0; }
+.ficha h3 { font-size: 1.05rem; display: flex; align-items: center; gap: .45rem; margin-bottom: .15rem; }
+.ficha h4 { font-size: .82rem; font-weight: 700; color: var(--agv-hoja); margin: .6rem 0 .15rem; }
+.ficha p { margin-bottom: 0; }
+.ficha .agente { font-style: italic; color: var(--agv-tenue); }
+@media (max-width: 575px) { .ficha { grid-template-columns: 1fr; } }
+
+.aporte { display: block; margin-top: .3rem; padding: .4rem .6rem; border-left: 3px solid var(--agv-hoja); background: var(--agv-hoja-clara); border-radius: 0 6px 6px 0; font-size: .9rem; }
+.recomendaciones .fuente { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; }
+
+/* Firma */
+.firma { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 1rem 2rem; margin-top: 1.75rem; }
+.firma-linea { min-width: 15rem; padding-top: .4rem; border-top: 1px solid var(--agv-corteza); display: flex; flex-direction: column; }
+.firma-linea span { font-size: .85rem; color: var(--agv-tenue); }
+
+/* Referencias APA 7 con sangría francesa */
+.referencias { list-style: none; padding: 0; margin: 0; }
+.referencias li { padding-left: 1.5rem; text-indent: -1.5rem; margin-bottom: .55rem; font-size: .92rem; overflow-wrap: anywhere; }

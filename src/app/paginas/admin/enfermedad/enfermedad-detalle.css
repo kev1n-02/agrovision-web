@@ -1,0 +1,40 @@
+/* Ficha de una enfermedad en la biblioteca */
+.cabecera { margin-bottom: 1.5rem; }
+.agente { font-size: 1.1rem; color: var(--agv-tenue); margin: 0 0 .25rem; }
+.punto-enfermedad.grande { width: 1rem; height: 1rem; margin-right: .6rem; }
+
+/* Contenido a la izquierda y fuentes a la derecha */
+.diseno {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(16rem, 22rem);
+  gap: 1.5rem;
+  align-items: start;
+}
+
+.seccion-cabecera { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; margin-bottom: .9rem; }
+.seccion-cabecera h2 { margin: 0; }
+.h-seccion { font-family: var(--fuente-titulos); font-size: 1.3rem; font-weight: 600; }
+
+.ficha { margin: 0 0 .75rem; display: grid; gap: 1rem; }
+.ficha dt { display: flex; align-items: center; gap: .5rem; font-weight: 700; margin-bottom: .25rem; }
+.ficha dd { margin: 0; line-height: 1.55; }
+
+.recomendacion { padding: 1rem 1.15rem; border-radius: .8rem; margin-bottom: .75rem; border-left: 3px solid #ead9b5; }
+.recomendacion.validada { border-left-color: var(--agv-hoja); }
+.recomendacion.inactiva { opacity: .65; }
+.recomendacion-cabecera { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; margin-bottom: .5rem; }
+
+.aporte { margin-top: .75rem; padding: .7rem .9rem; border-radius: .6rem; background: var(--agv-hoja-clara); }
+.validacion { margin-top: .9rem; padding-top: .9rem; border-top: 1px solid var(--agv-borde); }
+
+.fuentes { position: sticky; top: 1.5rem; }
+.lista-fuentes { list-style: none; padding: 0; margin: 0; }
+.lista-fuentes li { padding: .7rem 0; border-top: 1px solid var(--agv-borde); }
+.lista-fuentes li:first-child { border-top: 0; padding-top: 0; }
+.tipo-fuente { display: block; font-size: .78rem; font-weight: 700; color: var(--agv-hoja); margin-bottom: .2rem; }
+.cita { margin: 0 0 .35rem; font-size: .88rem; line-height: 1.45; overflow-wrap: anywhere; }
+
+@media (max-width: 991.98px) {
+  .diseno { grid-template-columns: minmax(0, 1fr); }
+  .fuentes { position: static; order: 2; }
+}

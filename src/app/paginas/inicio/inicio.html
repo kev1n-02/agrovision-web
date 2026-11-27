@@ -1,20 +1,27 @@
+<!-- ===== Saludo, clima actual y periodo ===== -->
 <header class="encabezado">
   <div>
     <h1>{{ saludo() }}, {{ auth.primerNombre() }}</h1>
     <p class="subtitulo">
-      @if (auth.tieneRol('PRODUCTOR')) {
-        Así están sus fincas en los últimos {{ dias() }} días.
-      } @else {
-        Así están todas las fincas en los últimos {{ dias() }} días.
-      }
+      @if (auth.tieneRol('PRODUCTOR')) { Así están sus fincas en los últimos {{ dias() }} días. }
+      @else { Así están todas las fincas en los últimos {{ dias() }} días. }
     </p>
   </div>
-  <div class="btn-group" role="group" aria-label="Periodo del resumen">
-    @for (opcion of periodos; track opcion) {
-      <button type="button" class="btn btn-sm" [class.btn-agv]="dias() === opcion"
-              [class.btn-outline-secondary]="dias() !== opcion" [attr.aria-pressed]="dias() === opcion"
-              (click)="cambiarPeriodo(opcion)">{{ opcion }} días</button>
+  <div class="encabezado-acciones">
+    @if (panel()?.climaActual; as clima) {
+      <a class="chip-clima" [routerLink]="['/fincas', clima.fincaId, 'parcelas', clima.parcelaId]" [queryParams]="{ pestana: 'clima' }"
+         title="Última lectura del sensor">
+        <i class="bi bi-cloud-sun" aria-hidden="true"></i>
+        <span><strong>{{ numero(clima.temperatura, 1) }} °C</strong> · humedad {{ numero(clima.humedad, 0) }} %</span>
+        <span class="chip-clima-lugar">{{ clima.parcela }} · {{ hace(clima.fecha) }}</span>
+      </a>
     }
+    <div class="periodo" role="group" aria-label="Periodo del resumen">
+      @for (opcion of periodos; track opcion) {
+        <button type="button" [class.elegido]="dias() === opcion" [attr.aria-pressed]="dias() === opcion"
+                (click)="cambiarPeriodo(opcion)">{{ opcion }} días</button>
+      }
+    </div>
   </div>
 </header>
 
@@ -30,97 +37,197 @@
 }
 
 @if (panel(); as p) {
-  <!-- 1. Por atender: lo primero que se ve -->
-  <section class="atender" [class.al-dia]="p.alertas.length === 0" aria-labelledby="titulo-atender">
-    <h2 id="titulo-atender">
-      Por atender
-      @if (p.alertas.length > 0) { <span class="contador">{{ p.alertas.length }}</span> }
-    </h2>
-    @if (p.alertas.length === 0) {
-      <p class="mb-0"><i class="bi bi-check2-circle me-2" aria-hidden="true"></i>Todo al día: los diagnósticos están revisados y los tratamientos tienen evaluaciones recientes.</p>
-    } @else {
-      <ul class="alertas">
-        @for (alerta of p.alertas; track $index) {
-          <li [class.informativa]="alerta.nivel === 'informacion'">
-            <i class="bi {{ iconoAlerta(alerta) }}" aria-hidden="true"></i>
+  <!-- ===== Riesgo por clima: avisa antes de que aparezcan síntomas ===== -->
+  @if (riesgos().length > 0) {
+    <section class="riesgos" aria-labelledby="titulo-riesgos">
+      <div class="riesgos-cabecera">
+        <span class="icono-insignia ambar"><i class="bi bi-cloud-drizzle" aria-hidden="true"></i></span>
+        <div>
+          <h2 id="titulo-riesgos">Riesgo por clima</h2>
+          <p class="mb-0">El clima favorable no significa que la enfermedad ya esté presente: es el momento de vigilar y prevenir.</p>
+        </div>
+        <span class="ms-auto d-flex gap-1 flex-wrap"><app-origen tipo="sensor" /><app-origen tipo="literatura" texto="Umbral de literatura" /></span>
+      </div>
+      <ul class="riesgos-lista">
+        @for (alerta of riesgos(); track $index) {
+          <li>
             <span>{{ alerta.mensaje }}</span>
+            <a [routerLink]="rutaAlerta(alerta)" [queryParams]="{ pestana: 'clima' }" class="btn btn-sm btn-outline-secondary">Ver clima</a>
           </li>
         }
       </ul>
-    }
+    </section>
+  }
+
+  <!-- ===== Tarjetas con las cifras principales ===== -->
+  <section class="tarjetas" aria-label="Cifras del periodo">
+    <article class="tarjeta">
+      <div class="tarjeta-cabeza">
+        <h2>Diagnósticos</h2>
+        <span class="icono-insignia verde"><i class="bi bi-camera" aria-hidden="true"></i></span>
+      </div>
+      <p class="tarjeta-cifra">{{ p.tarjetas.diagnosticosPeriodo }}</p>
+      <p class="tarjeta-nota">
+        @if (variacion(); as v) {
+          <i class="bi" [class.bi-arrow-up-right]="v.sube" [class.bi-arrow-down-right]="!v.sube" aria-hidden="true"></i>
+          <strong>{{ v.texto }}</strong> frente a los {{ dias() }} días anteriores
+        } @else {
+          en los últimos {{ dias() }} días
+        }
+      </p>
+    </article>
+
+    <article class="tarjeta">
+      <div class="tarjeta-cabeza">
+        <h2>Por revisar</h2>
+        <span class="icono-insignia ambar"><i class="bi bi-hourglass-split" aria-hidden="true"></i></span>
+      </div>
+      <p class="tarjeta-cifra">{{ p.tarjetas.pendientesRevision }}</p>
+      <p class="tarjeta-nota">{{ p.tarjetas.pendientesRevision === 1 ? 'diagnóstico espera' : 'diagnósticos esperan' }} al técnico</p>
+    </article>
+
+    <article class="tarjeta">
+      <div class="tarjeta-cabeza">
+        <h2>Tratamientos activos</h2>
+        <span class="icono-insignia morado"><i class="bi bi-clipboard2-pulse" aria-hidden="true"></i></span>
+      </div>
+      <p class="tarjeta-cifra">{{ p.tarjetas.tratamientosActivos }}</p>
+      <p class="tarjeta-nota">{{ p.tarjetas.informesEmitidos }} {{ p.tarjetas.informesEmitidos === 1 ? 'informe emitido' : 'informes emitidos' }}
+        @if (p.tarjetas.informesBorrador) { · {{ p.tarjetas.informesBorrador }} en borrador }</p>
+    </article>
+
+    <article class="tarjeta">
+      <div class="tarjeta-cabeza">
+        <h2>En el campo</h2>
+        <span class="icono-insignia azul"><i class="bi bi-tree" aria-hidden="true"></i></span>
+      </div>
+      <p class="tarjeta-cifra">{{ p.tarjetas.parcelas }} <small>{{ p.tarjetas.parcelas === 1 ? 'parcela' : 'parcelas' }}</small></p>
+      <p class="tarjeta-nota">en {{ p.tarjetas.fincas }} {{ p.tarjetas.fincas === 1 ? 'finca' : 'fincas' }}</p>
+    </article>
   </section>
 
-  <!-- 2. Cifras del periodo -->
-  <dl class="cifras" [class.actualizando]="cargando()">
-    <div><dt>Fincas</dt><dd>{{ p.tarjetas.fincas }}</dd></div>
-    <div><dt>Parcelas</dt><dd>{{ p.tarjetas.parcelas }}</dd></div>
-    <div><dt>Diagnósticos en {{ dias() }} días</dt><dd>{{ p.tarjetas.diagnosticosPeriodo }}</dd></div>
-    <div [class.urgente]="p.tarjetas.pendientesRevision > 0"><dt>Por revisar</dt><dd>{{ p.tarjetas.pendientesRevision }}</dd></div>
-    <div><dt>Tratamientos activos</dt><dd>{{ p.tarjetas.tratamientosActivos }}</dd></div>
-    <div><dt>Informes emitidos</dt><dd>{{ p.tarjetas.informesEmitidos }}</dd></div>
-    @if (p.tarjetas.informesBorrador !== undefined) {
-      <div><dt>Informes en borrador</dt><dd>{{ p.tarjetas.informesBorrador }}</dd></div>
-    }
-  </dl>
-
-  <div class="columnas">
-    <!-- 3. Qué se está diagnosticando -->
-    <section aria-labelledby="titulo-distribucion">
-      <h2 id="titulo-distribucion">Qué se está diagnosticando</h2>
-      @if (p.distribucion.length === 0) {
-        <p class="vacio">No hay diagnósticos en este periodo. Aparecerán aquí cuando se analicen fotos de hojas.</p>
+  <!-- ===== Diagnósticos en el tiempo + qué se diagnostica ===== -->
+  <div class="fila fila-2-1">
+    <section class="panel-blanco seccion" aria-labelledby="titulo-tiempo">
+      <div class="seccion-cabecera">
+        <h2 id="titulo-tiempo">Diagnósticos {{ p.enElTiempo.unidad === 'dia' ? 'por día' : 'por semana' }}</h2>
+        <span class="secundario small">{{ p.tarjetas.diagnosticosPeriodo }} en {{ dias() }} días</span>
+      </div>
+      @if (p.tarjetas.diagnosticosPeriodo === 0) {
+        <p class="vacio">No hay diagnósticos en este periodo.</p>
       } @else {
-        <ul class="distribucion">
-          @for (fila of p.distribucion; track fila.codigo) {
-            <li>
-              <div class="distribucion-texto">
-                <span><span class="punto" [style.background]="colorEnfermedad(fila.codigo)" aria-hidden="true"></span>{{ fila.enfermedad }}</span>
-                <span class="text-secondary">{{ fila.casos }} {{ fila.casos === 1 ? 'caso' : 'casos' }} ({{ porcentaje(fila.casos) }} %)</span>
-              </div>
-              <div class="barra" role="presentation">
-                <div class="relleno" [style.width.%]="porcentaje(fila.casos)" [style.background]="colorEnfermedad(fila.codigo)"></div>
-              </div>
-            </li>
-          }
-        </ul>
-        @if (p.tarjetas.enfermedadMasFrecuente; as frecuente) {
-          <p class="nota">La enfermedad más frecuente es {{ frecuente.enfermedad.toLowerCase() }}, con {{ frecuente.casos }} de {{ totalCasos() }} diagnósticos.</p>
-        }
+        <app-grafico-columnas [titulo]="'Diagnósticos ' + (p.enElTiempo.unidad === 'dia' ? 'por día' : 'por semana')"
+                              [puntos]="p.enElTiempo.puntos" [categorias]="categorias()" [unidad]="p.enElTiempo.unidad" />
       }
     </section>
 
-    <!-- 4. Últimos diagnósticos -->
-    <section aria-labelledby="titulo-ultimos">
-      <h2 id="titulo-ultimos">Últimos diagnósticos</h2>
-      @if (p.ultimosDiagnosticos.length === 0) {
-        <p class="vacio">Todavía no hay diagnósticos. Tome una foto de una hoja desde "Diagnosticar" para empezar.</p>
+    <section class="panel-blanco seccion" aria-labelledby="titulo-distribucion">
+      <div class="seccion-cabecera">
+        <h2 id="titulo-distribucion">Qué se está diagnosticando</h2>
+        <app-origen tipo="modelo" />
+      </div>
+      @if (p.distribucion.length === 0) {
+        <p class="vacio">Aparecerá aquí cuando se analicen fotos de hojas.</p>
       } @else {
-        <ul class="ultimos">
-          @for (d of p.ultimosDiagnosticos; track d.id) {
-            <li>
-              <span class="punto" [style.background]="colorEnfermedad(d.codigo)" aria-hidden="true"></span>
-              <div class="ultimos-texto">
-                <strong>{{ d.enfermedad }}</strong>
-                <span class="text-secondary">{{ d.finca }}, parcela {{ d.parcela }}</span>
-                <span class="text-secondary small">{{ d.fecha }}</span>
-              </div>
-              <div class="ultimos-estado">
-                <span class="confianza">{{ confianza(d.confianza) }}</span>
-                <span class="badge" [class.text-bg-warning]="d.estado === 'pendiente'"
-                      [class.text-bg-success]="d.estado === 'confirmado'"
-                      [class.text-bg-info]="d.estado === 'corregido'">{{ nombreEstado[d.estado] }}</span>
-              </div>
-            </li>
-          }
-        </ul>
+        <app-grafico-dona titulo="Diagnósticos por enfermedad" textoCentro="diagnósticos" [partes]="partesDona()" />
       }
     </section>
   </div>
 
+  <!-- ===== Últimos diagnósticos + clima ahora ===== -->
+  <div class="fila fila-2-1">
+    <section class="panel-blanco seccion" aria-labelledby="titulo-ultimos">
+      <div class="seccion-cabecera">
+        <h2 id="titulo-ultimos">Últimos diagnósticos</h2>
+        <a routerLink="/diagnosticos" class="btn btn-sm btn-outline-secondary">Ver todos <i class="bi bi-chevron-right" aria-hidden="true"></i></a>
+      </div>
+      @if (p.ultimosDiagnosticos.length === 0) {
+        <p class="vacio">Todavía no hay diagnósticos. Tome una foto de una hoja desde «Diagnosticar» para empezar.</p>
+      } @else {
+        <ul class="ultimos">
+          @for (d of p.ultimosDiagnosticos; track d.id) {
+            <li>
+              <a [routerLink]="['/diagnosticos', d.id]" class="ultimo">
+                <app-foto-hoja class="miniatura" [diagnosticoId]="d.id" [alt]="'Hoja: ' + d.enfermedad" />
+                <span class="ultimo-texto">
+                  <span class="ultimo-nombre">
+                    <span class="punto" [style.background]="colorEnfermedad(d.codigo)" aria-hidden="true"></span>{{ d.enfermedad }}
+                  </span>
+                  <span class="secundario">{{ d.finca }} · parcela {{ d.parcela }} · {{ fechaHora(d.fecha) }}</span>
+                </span>
+                <span class="ultimo-estado">
+                  <span class="confianza">{{ confianza(d.confianza) }}</span>
+                  <span class="insignia insignia-{{ d.estado }}">{{ nombreEstado[d.estado] }}</span>
+                </span>
+              </a>
+            </li>
+          }
+        </ul>
+      }
+    </section>
+
+    <section class="panel-blanco seccion" aria-labelledby="titulo-clima">
+      <div class="seccion-cabecera">
+        <h2 id="titulo-clima">Clima ahora</h2>
+        <app-origen tipo="sensor" />
+      </div>
+      @if (p.climaActual; as clima) {
+        <div class="medidores-clima">
+          <app-medidor-arco etiqueta="Temperatura" unidad="°C" [valor]="clima.temperatura" [minimo]="0" [maximo]="35" color="#a8461a" />
+          <app-medidor-arco etiqueta="Humedad relativa" unidad="%" [valor]="clima.humedad" [minimo]="0" [maximo]="100"
+                            [marca]="90" textoMarca="Hoja mojada desde" color="#1b4f7a" />
+        </div>
+        <p class="secundario small text-center mb-0">{{ clima.finca }} · parcela {{ clima.parcela }} · {{ hace(clima.fecha) }}</p>
+      } @else {
+        <p class="vacio">Sin lecturas de sensores en las últimas 6 horas. Revise que el sensor esté encendido y conectado.</p>
+      }
+    </section>
+  </div>
+
+  <!-- ===== Por atender, como tabla de tareas ===== -->
+  <section class="panel-blanco seccion" id="atender" aria-labelledby="titulo-atender">
+    <div class="seccion-cabecera">
+      <h2 id="titulo-atender">Por atender @if (otrasAlertas().length) { <span class="contador">{{ otrasAlertas().length }}</span> }</h2>
+      <a routerLink="/diagnosticos" [queryParams]="{ estado: 'pendiente' }" class="btn btn-sm btn-outline-secondary">Ver pendientes <i class="bi bi-chevron-right" aria-hidden="true"></i></a>
+    </div>
+    @if (otrasAlertas().length === 0) {
+      <p class="al-dia"><i class="bi bi-check2-circle" aria-hidden="true"></i> Todo al día: los diagnósticos están revisados y los tratamientos tienen evaluaciones recientes.</p>
+    } @else {
+      <table class="tabla-tareas">
+        <thead>
+          <tr><th scope="col">Asunto</th><th scope="col">Tipo</th><th scope="col" class="text-end">Acción</th></tr>
+        </thead>
+        <tbody>
+          @for (alerta of otrasAlertas(); track $index) {
+            <tr>
+              <td data-etiqueta="Asunto">
+                <span class="tarea">
+                  <span class="icono-insignia pequeno" [class.ambar]="alerta.nivel === 'advertencia'" [class.azul]="alerta.nivel !== 'advertencia'">
+                    <i class="bi {{ iconoAlerta(alerta) }}" aria-hidden="true"></i>
+                  </span>
+                  {{ alerta.mensaje }}
+                </span>
+              </td>
+              <td data-etiqueta="Tipo"><span class="estado-chip" [class.advertencia]="alerta.nivel === 'advertencia'">{{ tipoAlerta(alerta) }}</span></td>
+              <td class="text-end">
+                <a [routerLink]="rutaAlerta(alerta)" class="btn btn-sm btn-agv">
+                  {{ alerta.enlace.recurso === 'diagnostico' ? 'Revisar' : 'Ver tratamiento' }}
+                </a>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  </section>
+
   @if (p.usuariosPorRol; as usuarios) {
-    <section class="usuarios" aria-labelledby="titulo-usuarios">
-      <h2 id="titulo-usuarios">Usuarios del sistema</h2>
-      <table class="table table-sm mb-0">
+    <section class="panel-blanco seccion" aria-labelledby="titulo-usuarios">
+      <div class="seccion-cabecera">
+        <h2 id="titulo-usuarios">Usuarios del sistema</h2>
+        <a routerLink="/usuarios" class="btn btn-sm btn-outline-secondary">Administrar <i class="bi bi-chevron-right" aria-hidden="true"></i></a>
+      </div>
+      <table class="tabla-tareas">
         <thead><tr><th scope="col">Rol</th><th scope="col" class="text-end">Activos</th><th scope="col" class="text-end">Inactivos</th></tr></thead>
         <tbody>
           @for (u of usuarios; track u.rol) {

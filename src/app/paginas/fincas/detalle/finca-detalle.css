@@ -1,0 +1,69 @@
+/* ---------- Datos de la finca: cuadrícula de etiqueta + valor ---------- */
+.datos {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.1rem 1.5rem;
+  padding: 1.25rem 1.4rem;
+  margin: 0 0 2rem;
+}
+.datos .ancho { grid-column: 1 / -1; }
+.datos dt { font-weight: 400; font-size: .88rem; color: var(--agv-tenue); }
+.datos dd { margin: .1rem 0 0; font-weight: 700; overflow-wrap: anywhere; }
+
+/* ---------- Parcelas ---------- */
+.encabezado-seccion {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: .75rem;
+}
+.encabezado-seccion h2 { font-size: 1.2rem; font-weight: 700; margin: 0; }
+.resumen { font-size: .92rem; }
+.encabezado-seccion .btn { white-space: nowrap; flex-shrink: 0; }
+
+.vacio { padding: 1.25rem 1.4rem; color: var(--agv-tenue); }
+
+.parcelas { list-style: none; padding: 0; margin: 0; overflow: hidden; }
+
+.parcelas li {
+  display: grid;
+  grid-template-columns: minmax(10rem, 1fr) minmax(0, 2.4fr) auto;
+  gap: 1rem;
+  align-items: center;
+  padding: .9rem 1.1rem;
+}
+.parcelas li + li { border-top: 1px solid var(--agv-borde); }
+.parcelas li.inactiva { background: #fafaf8; }
+.parcelas li.inactiva .parcela-nombre,
+.parcelas li.inactiva dd { color: var(--agv-tenue); }
+
+.parcela-nombre { display: flex; flex-wrap: wrap; align-items: baseline; gap: .2rem .6rem; }
+.codigo { font-weight: 700; font-size: 1.05rem; font-variant-numeric: tabular-nums; }
+a.codigo { color: var(--agv-hoja-oscura); }
+
+.parcela-datos {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, .7fr) minmax(0, 1fr);
+  gap: .5rem 1rem;
+  margin: 0;
+}
+.parcela-datos dt { font-weight: 400; font-size: .82rem; color: var(--agv-tenue); }
+.parcela-datos dd { margin: 0; font-variant-numeric: tabular-nums; }
+
+/* ---------- Tableta y celular ---------- */
+
+@media (max-width: 767.98px) {
+  .parcelas li { grid-template-columns: minmax(0, 1fr) auto; }
+  .parcela-nombre { grid-column: 1; }
+  .editar { grid-column: 2; grid-row: 1; }
+  .parcela-datos { grid-column: 1 / -1; }
+}
+
+@media (max-width: 575.98px) {
+  /* Celular: dos columnas; propietario y dirección ocupan toda la fila */
+  .datos { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 1rem 1.1rem; }
+  .datos .propietario { grid-column: 1 / -1; }
+  .parcela-datos { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .parcela-datos > div:first-child { grid-column: 1 / -1; }
+}

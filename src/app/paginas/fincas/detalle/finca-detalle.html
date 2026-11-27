@@ -1,0 +1,102 @@
+<nav aria-label="Ruta de navegación">
+  <ol class="migas">
+    <li><a routerLink="/fincas">Fincas</a></li>
+    <li aria-current="page">{{ finca()?.nombre ?? 'Finca' }}</li>
+  </ol>
+</nav>
+
+@if (cargando()) {
+  <p class="texto-tenue" role="status">
+    <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Cargando finca
+  </p>
+} @else if (error()) {
+  <div class="alert alert-danger" role="alert">
+    <p class="mb-2">{{ error() }}</p>
+    <a routerLink="/fincas" class="btn btn-sm btn-outline-danger">Volver a fincas</a>
+  </div>
+} @else {
+  @if (finca(); as f) {
+  <header class="encabezado-pagina">
+    <div>
+      <h1 class="titulo-pagina">
+        {{ f.nombre }}
+        @if (!f.activo) { <span class="etiqueta-inactiva">Inactiva</span> }
+      </h1>
+      <p class="subtitulo">{{ f.canton }}, {{ f.provincia }}</p>
+    </div>
+    @if (puedeEditar()) {
+      <a [routerLink]="['/fincas', f.id, 'editar']" class="btn btn-outline-secondary">
+        <i class="bi bi-pencil me-1" aria-hidden="true"></i>Editar finca
+      </a>
+    }
+  </header>
+
+  @if (!f.activo) {
+    <div class="alert alert-secondary" role="status">
+      Esta finca está desactivada: no se pueden agregar parcelas ni registrar diagnósticos en ella.
+      @if (puedeEditar()) { Puede activarla desde <a [routerLink]="['/fincas', f.id, 'editar']">Editar finca</a>. }
+    </div>
+  }
+
+  <!-- ===== Datos de la finca ===== -->
+  <dl class="datos panel-blanco">
+    <div class="propietario"><dt>Propietario</dt><dd>{{ f.propietario }}</dd></div>
+    <div><dt>Altitud</dt><dd>{{ f.altitud === null ? 'Sin registrar' : numero(f.altitud) + ' m s. n. m.' }}</dd></div>
+    <div><dt>Registrada</dt><dd>{{ fecha(f.fechaCrea) }}</dd></div>
+    <div class="ancho"><dt>Dirección</dt><dd>{{ f.direccion || 'Sin registrar' }}</dd></div>
+  </dl>
+
+  <!-- ===== Parcelas ===== -->
+  <section aria-labelledby="titulo-parcelas">
+    <div class="encabezado-seccion">
+      <div>
+        <h2 id="titulo-parcelas">Parcelas</h2>
+        @if (parcelasActivas() > 0) {
+          <p class="texto-tenue resumen">
+            {{ parcelasActivas() }} {{ parcelasActivas() === 1 ? 'activa' : 'activas' }}, {{ superficie(superficieTotal()) }} en total
+          </p>
+        }
+      </div>
+      @if (puedeEditar() && f.activo) {
+        <a [routerLink]="['/fincas', f.id, 'parcelas', 'nueva']" class="btn btn-agv btn-sm">
+          <i class="bi bi-plus-lg me-1" aria-hidden="true"></i>Agregar parcela
+        </a>
+      }
+    </div>
+
+    @if (parcelas().length === 0) {
+      <div class="vacio panel-blanco">
+        <p class="mb-0">
+          Esta finca todavía no tiene parcelas.
+          @if (puedeEditar() && f.activo) {
+            Agregue una para empezar a diagnosticar las hojas de sus manzanos.
+          }
+        </p>
+      </div>
+    } @else {
+      <ul class="parcelas panel-blanco">
+        @for (parcela of parcelas(); track parcela.id) {
+          <li [class.inactiva]="!parcela.activo">
+            <div class="parcela-nombre">
+              <a [routerLink]="['/fincas', f.id, 'parcelas', parcela.id]" class="codigo">{{ parcela.codigo }}</a>
+              <span>{{ parcela.variedad }}</span>
+              @if (!parcela.activo) { <span class="etiqueta-inactiva">Inactiva</span> }
+            </div>
+            <dl class="parcela-datos">
+              <div><dt>Superficie</dt><dd>{{ superficie(parcela.superficie) }}</dd></div>
+              <div><dt>Árboles</dt><dd>{{ numero(parcela.numeroArboles) }}</dd></div>
+              <div><dt>Plantación</dt><dd>{{ fecha(parcela.fechaPlantacion) }}</dd></div>
+            </dl>
+            @if (puedeEditar()) {
+              <a [routerLink]="['/fincas', f.id, 'parcelas', parcela.id, 'editar']" class="btn btn-sm btn-outline-secondary editar"
+                 [attr.aria-label]="'Editar parcela ' + parcela.codigo">
+                <i class="bi bi-pencil" aria-hidden="true"></i><span class="d-none d-sm-inline ms-1">Editar</span>
+              </a>
+            }
+          </li>
+        }
+      </ul>
+    }
+  </section>
+}
+}

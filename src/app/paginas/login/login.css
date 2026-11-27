@@ -1,81 +1,235 @@
-/* Dos columnas en computador: presentación (verde) y formulario.
-   En el celular solo se ve el formulario, con la marca arriba. */
+/* =====================================================================
+   Pantallas de acceso (inicio de sesión y cambio de contraseña).
+   Fondo oscuro de huerto, presentación a la izquierda y una tarjeta de
+   vidrio con el formulario a la derecha.
+
+   Foto de fondo: public/leafix/fondo-acceso.jpg (huerto de manzanos),
+   con una capa oscura encima para que el texto se lea. Si la foto no
+   cargara, queda el degradado verde con luces de respaldo.
+   ===================================================================== */
 .acceso {
+  --lima: #8be04e;
+  position: relative;
   min-height: 100vh;
   display: grid;
-  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr);
+  align-items: center;
+  gap: 2rem;
+  padding: 2rem clamp(1.5rem, 5vw, 5rem);
+  overflow: hidden;
+  color: #e9f6ec;
+  background:
+    /* capa oscura sobre la foto */
+    linear-gradient(90deg, rgba(4, 18, 9, .92) 0%, rgba(4, 18, 9, .7) 45%, rgba(4, 18, 9, .45) 100%),
+    url('/leafix/fondo-acceso.jpg') center / cover no-repeat,
+    /* si no hay foto: luces que recuerdan un huerto desenfocado (hojas verdes y manzanas rojas) */
+    radial-gradient(circle at 70% 12%, rgba(150, 210, 120, .55) 0, transparent 22%),
+    radial-gradient(circle at 88% 30%, rgba(110, 180, 80, .5) 0, transparent 20%),
+    radial-gradient(circle at 96% 58%, rgba(220, 70, 60, .45) 0, transparent 6%),
+    radial-gradient(circle at 84% 72%, rgba(210, 60, 55, .38) 0, transparent 5%),
+    radial-gradient(circle at 60% 55%, rgba(80, 150, 60, .45) 0, transparent 26%),
+    radial-gradient(circle at 75% 92%, rgba(120, 190, 70, .5) 0, transparent 24%),
+    radial-gradient(circle at 25% 25%, rgba(40, 120, 55, .55) 0, transparent 38%),
+    linear-gradient(160deg, #123a1e 0%, #0a2313 55%, #163f1c 100%);
 }
 
-.presentacion {
-  position: relative;
-  overflow: hidden;
-  background: var(--agv-hoja-oscura);
+/* ---------- Presentación ---------- */
+.presentacion { position: relative; z-index: 1; max-width: 34rem; padding-bottom: 9rem; }
+
+.marca-grande { display: flex; align-items: center; gap: 1rem; }
+.marca-grande-logo { width: clamp(4.5rem, 8vw, 7rem); height: auto; filter: drop-shadow(0 6px 20px rgba(139, 224, 78, .25)); }
+.marca-grande-nombre {
+  font-size: clamp(3.2rem, 6.5vw, 5.4rem);
+  font-weight: 800;
+  letter-spacing: -.04em;
+  line-height: 1;
   color: #fff;
-  padding: 3rem 3.5rem;
+}
+.marca-grande-nombre span { color: var(--lima); }
+
+.eslogan {
+  margin: .9rem 0 2.25rem;
+  font-size: .86rem;
+  font-weight: 600;
+  letter-spacing: .32em;
+  text-transform: uppercase;
+  color: #dcefe0;
+}
+
+.titular {
+  font-size: clamp(1.9rem, 3.2vw, 2.7rem);
+  font-weight: 800;
+  letter-spacing: -.025em;
+  line-height: 1.12;
+  color: #fff;
+  margin: 0;
+}
+.titular span { color: var(--lima); }
+.raya { display: block; width: 5rem; height: 4px; border-radius: 2px; background: var(--lima); margin: 1.4rem 0; }
+.descripcion { font-size: 1.12rem; color: #cfe3d5; max-width: 24rem; margin: 0 0 2rem; }
+
+/* Tres ventajas con ícono y una línea vertical entre ellas */
+.ventajas { list-style: none; display: flex; padding: 0; margin: 0; }
+.ventajas li {
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
-}
-
-.marca {
-  display: flex;
   align-items: center;
-  gap: .6rem;
-  font-size: 1.5rem;
-  font-weight: 700;
-  letter-spacing: -.01em;
+  text-align: center;
+  gap: .55rem;
+  padding: 0 1.6rem;
+  font-weight: 600;
+  font-size: .95rem;
+  color: #eef8f0;
+  line-height: 1.25;
 }
+.ventajas li:first-child { padding-left: 0; }
+.ventajas li + li { border-left: 1px solid rgba(139, 224, 78, .45); }
+.ventajas .bi { font-size: 2.1rem; color: var(--lima); }
 
-.marca .bi { color: #9fc79a; }
+/* ---------- Tarjeta de vidrio ---------- */
+.lado-formulario { position: relative; z-index: 1; display: flex; justify-content: center; }
 
-.lema {
+.tarjeta-acceso {
   position: relative;
-  z-index: 1;
-  max-width: 26ch;
-  font-size: 1.6rem;
-  line-height: 1.3;
-  margin: 0 0 1rem;
+  width: 100%;
+  max-width: 30rem;
+  margin-top: 3.5rem;
+  padding: 4.25rem 2.5rem 1.4rem;
+  background: rgba(14, 30, 20, .62);
+  border: 1px solid rgba(255, 255, 255, .16);
+  border-radius: 28px;
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  box-shadow: 0 30px 80px rgba(0, 0, 0, .45);
 }
 
-/* Hoja dibujada, grande y recortada en la esquina: es la única decoración. */
-.hoja {
+/* Logo en un círculo que sobresale arriba de la tarjeta */
+.insignia-logo {
   position: absolute;
-  right: -3rem;
-  top: 18%;
-  width: 22rem;
-  transform: rotate(18deg);
-  opacity: .16;
+  left: 50%;
+  top: 0;
+  transform: translate(-50%, -50%);
+  width: 7rem;
+  height: 7rem;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(circle at 50% 35%, #163d22, #081a0e);
+  border: 3px solid var(--lima);
+  box-shadow: 0 0 0 6px rgba(139, 224, 78, .12), 0 0 40px rgba(139, 224, 78, .45);
 }
+.insignia-logo img { width: 70%; height: auto; }
 
-.hoja path { fill: #9fc79a; }
-.hoja .nervio { fill: none; stroke: var(--agv-hoja-oscura); stroke-width: 4; stroke-linecap: round; }
+.tarjeta-acceso h1 { text-align: center; font-size: 2rem; font-weight: 800; letter-spacing: -.02em; color: #fff; margin: 0 0 .35rem; }
+.ayuda { text-align: center; color: #c3d6c9; margin: 0 0 1.75rem; font-size: 1.05rem; }
+.ayuda-larga { font-size: .95rem; }
 
-.formulario {
+/* Etiquetas visibles del cambio de contraseña */
+.tarjeta-acceso .form-label { color: #dcebe1; font-weight: 600; }
+.tarjeta-acceso .form-text { color: #9fb6a6; }
+.tarjeta-acceso .form-check-label { color: #dcebe1; }
+
+/* Campos oscuros con ícono a la izquierda */
+.campo { position: relative; }
+.campo-icono { position: absolute; left: 1.1rem; top: 50%; transform: translateY(-50%); font-size: 1.25rem; color: #cfe1d4; pointer-events: none; }
+.tarjeta-acceso .form-control {
+  height: 3.6rem;
+  background: rgba(255, 255, 255, .06);
+  border: 1px solid rgba(255, 255, 255, .22);
+  border-radius: 14px;
+  color: #fff;
+  font-size: 1.05rem;
+}
+.campo .form-control { padding-left: 3.1rem; padding-right: 3.2rem; }
+.tarjeta-acceso .form-control::placeholder { color: #a9bdb0; }
+.tarjeta-acceso .form-control:focus {
+  background: rgba(255, 255, 255, .1);
+  border-color: var(--lima);
+  box-shadow: 0 0 0 3px rgba(139, 224, 78, .25);
+  color: #fff;
+}
+.tarjeta-acceso .form-control.is-invalid { border-color: #ff8a7a; background-image: none; }
+.tarjeta-acceso .invalid-feedback, .error-campo { color: #ffab9f; font-size: .88rem; margin: .35rem 0 0 .25rem; display: block; }
+
+.ver-clave {
+  position: absolute;
+  right: .5rem;
+  top: 50%;
+  transform: translateY(-50%);
+  border: 0;
+  background: none;
+  color: #cfe1d4;
+  font-size: 1.25rem;
+  padding: .4rem .6rem;
+  border-radius: 8px;
+}
+.ver-clave:hover { color: #fff; }
+.ver-clave:focus-visible { outline: 2px solid var(--lima); }
+
+/* ¿Olvidó su contraseña? */
+.olvido { display: flex; justify-content: flex-end; margin: .9rem 0 1.25rem; }
+.enlace-olvido { border: 0; background: none; padding: 0; color: var(--lima); font-weight: 600; font-size: .95rem; }
+.enlace-olvido:hover { text-decoration: underline; }
+
+/* Avisos dentro de la tarjeta (sesión cerrada, errores, ayuda de la clave) */
+.aviso-acceso {
+  display: flex;
+  gap: .6rem;
+  align-items: flex-start;
+  padding: .75rem .9rem;
+  margin: 0 0 1.1rem;
+  border-radius: 12px;
+  background: rgba(139, 224, 78, .1);
+  border: 1px solid rgba(139, 224, 78, .3);
+  color: #e3f3e7;
+  font-size: .92rem;
+}
+.aviso-acceso .bi { color: var(--lima); margin-top: .1rem; }
+.aviso-acceso.error { background: rgba(255, 120, 100, .12); border-color: rgba(255, 140, 120, .4); }
+.aviso-acceso.error .bi { color: #ffab9f; }
+
+/* Botón Ingresar: degradado verde; texto blanco grande (contraste ≥ 3:1 para texto grande) */
+.boton-ingresar {
+  height: 3.6rem;
+  border: 0;
+  border-radius: 14px;
+  background: linear-gradient(90deg, #36a945 0%, #157a35 100%);
+  color: #fff;
+  font-size: 1.2rem;
+  font-weight: 700;
+  box-shadow: 0 12px 30px rgba(54, 169, 69, .35);
+}
+.boton-ingresar:hover, .boton-ingresar:focus-visible { background: linear-gradient(90deg, #3fb84e 0%, #1a8a3c 100%); color: #fff; }
+.boton-ingresar:disabled { color: #fff; opacity: .7; }
+.enlace-salir { color: #c3d6c9; text-decoration: underline; }
+.enlace-salir:hover { color: #fff; }
+
+/* Pie dentro de la tarjeta */
+.pie-acceso {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 2rem 1rem;
+  gap: .45rem;
+  margin-top: 1.75rem;
+  padding-top: 1.1rem;
+  border-top: 1px solid rgba(255, 255, 255, .12);
+  color: #b7cbbd;
+  font-size: .78rem;
+  font-weight: 600;
+  letter-spacing: .12em;
+}
+.pie-acceso img { width: 1.2rem; height: auto; }
+
+/* ---------- Tableta y celular: una sola columna ---------- */
+@media (max-width: 991.98px) {
+  .acceso { grid-template-columns: minmax(0, 1fr); padding: 2rem 1.25rem 3rem; align-content: start; }
+  .presentacion { padding-bottom: 0; text-align: center; max-width: none; }
+  .marca-grande { justify-content: center; }
+  .eslogan { margin-bottom: 0; letter-spacing: .2em; font-size: .75rem; }
+  .titular, .raya, .descripcion, .ventajas { display: none; }   /* en pantallas pequeñas, directo al formulario */
+  .tarjeta-acceso { padding: 4rem 1.4rem 1.2rem; }
 }
 
-.formulario form {
-  width: 100%;
-  max-width: 24rem;
-}
-
-h1 {
-  font-size: 1.75rem;
-  font-weight: 700;
-  margin-bottom: .35rem;
-}
-
-.ayuda {
-  color: var(--agv-tenue);
-  margin-bottom: 1.5rem;
-}
-
-@media (max-width: 767.98px) {
-  .acceso { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
-  .presentacion { padding: 1.5rem 1.25rem; }
-  .lema, .hoja { display: none; }
-  .formulario { align-items: flex-start; padding-top: 2.5rem; }
+@media (prefers-reduced-transparency: reduce) {
+  .tarjeta-acceso { background: #0f2216; backdrop-filter: none; }
 }

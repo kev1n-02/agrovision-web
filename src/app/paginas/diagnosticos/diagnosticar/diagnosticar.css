@@ -1,0 +1,45 @@
+.contenedor { max-width: 44rem; }
+
+.zona-foto {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: .3rem;
+  padding: 2.2rem 1rem;
+  border: 2px dashed #b8c4b0;
+  border-radius: .6rem;
+  background: var(--agv-fondo);
+  cursor: pointer;
+  text-align: center;
+}
+.zona-foto:hover { border-color: var(--agv-hoja); background: var(--agv-hoja-clara); }
+.zona-foto .bi { font-size: 2.4rem; color: var(--agv-hoja); }
+.zona-titulo { font-weight: 700; font-size: 1.1rem; }
+
+/* El input está oculto: el foco del teclado se muestra en la zona */
+
+.zona-foto:has(+ input[type="file"]:focus-visible) { outline: 3px solid #7fa784; outline-offset: 2px; }
+
+.vista img {
+  display: block;
+  width: 100%;
+  max-height: 22rem;
+  object-fit: contain;
+  background: #1f2a1f;
+  border-radius: .5rem;
+}
+.vista-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+  margin-top: .6rem;
+}
+
+.consejos {
+  margin: 1rem 0 0;
+  padding-left: 1.2rem;
+  color: var(--agv-tenue);
+  font-size: .92rem;
+}

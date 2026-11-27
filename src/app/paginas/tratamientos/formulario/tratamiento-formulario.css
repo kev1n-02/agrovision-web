@@ -1,0 +1,12 @@
+/* Tipo de control: cuatro opciones como botones grandes */
+.tipos-control { display: grid; grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); gap: .5rem; }
+.tipo-control {
+  display: flex; align-items: center; gap: .5rem;
+  padding: .6rem .8rem; border: 1px solid var(--agv-borde); border-radius: .6rem;
+  cursor: pointer; background: #fff;
+}
+.tipo-control.elegido { border-color: var(--agv-hoja); background: var(--agv-hoja-clara); font-weight: 700; }
+.tipo-control .form-check-input { margin: 0; }
+
+.producto { padding: 1rem; border-radius: .7rem; background: var(--agv-fondo); }
+.aviso-legal { font-size: .88rem; padding: .6rem .8rem; border-radius: .5rem; background: #fbf1d9; color: #5e4307; margin: .25rem 0 1rem; }

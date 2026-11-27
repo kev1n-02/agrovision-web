@@ -1,0 +1,61 @@
+<header class="encabezado-pagina">
+  <div>
+    <h1 class="titulo-pagina">Tratamientos</h1>
+    <p class="subtitulo">Planes de manejo aplicados en las parcelas y su seguimiento en campo.</p>
+  </div>
+</header>
+
+<div class="barra-filtros">
+  <div>
+    <label for="filtro-estado" class="form-label">Estado</label>
+    <select id="filtro-estado" class="form-select" (change)="cambiarEstado($event)">
+      @for (e of estados; track e.valor) {
+        <option [value]="e.valor" [selected]="e.valor === estado()">{{ e.texto }}</option>
+      }
+    </select>
+  </div>
+</div>
+
+@if (cargando()) {
+  <p class="texto-tenue" role="status"><span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Cargando tratamientos</p>
+} @else if (error()) {
+  <div class="alert alert-danger d-flex flex-wrap align-items-center gap-3" role="alert">
+    <span>{{ error() }}</span>
+    <button type="button" class="btn btn-sm btn-outline-danger" (click)="cargar()">Reintentar</button>
+  </div>
+} @else if (lista().length === 0) {
+  <div class="panel-blanco">
+    <p class="vacio-texto">
+      No hay tratamientos con este filtro. Un tratamiento se crea desde un diagnóstico revisado
+      o desde la página de una parcela.
+    </p>
+  </div>
+} @else {
+  <table class="tabla-agv">
+    <thead>
+      <tr>
+        <th scope="col">Enfermedad</th>
+        <th scope="col">Finca y parcela</th>
+        <th scope="col">Inicio</th>
+        <th scope="col" class="numero">Evaluaciones</th>
+        <th scope="col">Estado</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (t of lista(); track t.id) {
+        <tr class="con-enlace" (click)="abrir(t.id)">
+          <td class="sin-etiqueta">
+            <span class="punto-enfermedad" [style.background]="colorEnfermedad(t.codigo)" aria-hidden="true"></span>
+            <a [routerLink]="['/tratamientos', t.id]" class="principal" (click)="$event.stopPropagation()">{{ t.enfermedad }}</a>
+            <span class="secundario">Responsable: {{ t.responsable }}</span>
+          </td>
+          <td data-etiqueta="Parcela">{{ t.finca }}, {{ t.parcela }}</td>
+          <td data-etiqueta="Inicio">{{ fecha(t.fechaInicio) }}</td>
+          <td data-etiqueta="Evaluaciones" class="numero">{{ t.numEvaluaciones }}</td>
+          <td data-etiqueta="Estado"><span class="insignia insignia-{{ t.estado }}">{{ nombreEstado[t.estado] }}</span></td>
+        </tr>
+      }
+    </tbody>
+  </table>
+  <p class="texto-tenue mt-2 small">{{ lista().length }} {{ lista().length === 1 ? 'tratamiento' : 'tratamientos' }}</p>
+}

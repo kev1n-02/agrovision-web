@@ -1,0 +1,58 @@
+<div class="formulario-pagina">
+  <nav aria-label="Ruta de navegación">
+    <ol class="migas">
+      <li><a routerLink="/informes">Informes</a></li>
+      <li aria-current="page">Generar informe</li>
+    </ol>
+  </nav>
+
+  <header class="mb-4">
+    <h1 class="titulo-pagina">Generar informe</h1>
+    <p class="subtitulo">
+      Se reúnen los diagnósticos, el clima y los tratamientos del periodo. El informe queda como borrador
+      para que lo revise antes de emitirlo al productor.
+    </p>
+  </header>
+
+  <section class="panel-blanco bloque" aria-labelledby="titulo-parcela">
+    <h2 id="titulo-parcela">Parcela</h2>
+    <app-selector-parcela [parcelaInicial]="parcelaInicial" [deshabilitado]="generando()"
+                          (parcelaCambiada)="parcelaId.set($event)" />
+  </section>
+
+  <section class="panel-blanco bloque" aria-labelledby="titulo-periodo">
+    <h2 id="titulo-periodo">Periodo</h2>
+    <div class="row g-3">
+      <div class="col-sm-6">
+        <label for="desde" class="form-label fw-bold">Desde</label>
+        <input id="desde" type="date" class="form-control" [value]="desde()" [max]="hasta()" (change)="cambiarDesde($event)"
+               [class.is-invalid]="!!errorPeriodo()" aria-describedby="error-periodo">
+      </div>
+      <div class="col-sm-6">
+        <label for="hasta" class="form-label fw-bold">Hasta</label>
+        <input id="hasta" type="date" class="form-control" [value]="hasta()" [min]="desde()" [max]="hoy" (change)="cambiarHasta($event)"
+               [class.is-invalid]="!!errorPeriodo()" aria-describedby="error-periodo">
+      </div>
+    </div>
+    @if (errorPeriodo(); as mensaje) {
+      <p id="error-periodo" class="text-danger small mt-2 mb-0" role="alert">{{ mensaje }}</p>
+    } @else {
+      <p id="error-periodo" class="form-text mb-0">Para el clima se consultan también los 14 días anteriores al inicio, porque la infección ocurre antes de que aparezcan los síntomas.</p>
+    }
+  </section>
+
+  @if (error()) {
+    <div class="alert alert-danger" role="alert">{{ error() }}</div>
+  }
+
+  <div class="acciones-formulario">
+    <button type="button" class="btn btn-agv" [disabled]="!listo()" (click)="generar()">
+      @if (generando()) {
+        <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Generando
+      } @else {
+        Generar borrador
+      }
+    </button>
+    <a routerLink="/informes" class="btn btn-outline-secondary">Cancelar</a>
+  </div>
+</div>

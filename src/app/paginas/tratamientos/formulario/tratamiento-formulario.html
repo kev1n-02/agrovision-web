@@ -1,0 +1,179 @@
+<div class="formulario-pagina">
+  <nav aria-label="Ruta de navegación">
+    <ol class="migas">
+      <li><a routerLink="/tratamientos">Tratamientos</a></li>
+      <li aria-current="page">{{ esEdicion ? 'Editar' : 'Nuevo tratamiento' }}</li>
+    </ol>
+  </nav>
+
+  <header class="mb-4">
+    <h1 class="titulo-pagina">{{ esEdicion ? 'Editar tratamiento' : 'Nuevo tratamiento' }}</h1>
+    @if (contexto(); as c) {
+      <p class="subtitulo">
+        @if (c.enfermedad) { {{ c.enfermedad }} en }
+        {{ c.finca }}, parcela {{ c.parcela }}.
+      </p>
+    }
+  </header>
+
+  @if (cargando()) {
+    <p class="texto-tenue" role="status"><span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Cargando</p>
+  } @else if (errorCarga()) {
+    <div class="alert alert-danger" role="alert">
+      <p class="mb-2">{{ errorCarga() }}</p>
+      <a [routerLink]="volver()" class="btn btn-sm btn-outline-danger">Volver</a>
+    </div>
+  } @else {
+    <form [formGroup]="formulario" (ngSubmit)="guardar()" novalidate>
+      <div class="panel-blanco">
+        @if (errorGeneral()) {
+          <div class="alert alert-danger py-2" role="alert">{{ errorGeneral() }}</div>
+        }
+        <div class="row g-3">
+          @if (elegirEnfermedad) {
+            <div class="col-12">
+              <label for="enfermedadId" class="form-label">Enfermedad a tratar</label>
+              <select id="enfermedadId" class="form-select" formControlName="enfermedadId"
+                      [class.is-invalid]="!!errorDe('enfermedadId')"
+                      [attr.aria-describedby]="errorDe('enfermedadId') ? 'error-enfermedadId' : null">
+                <option [ngValue]="null" disabled>Seleccione</option>
+                @for (e of opcionesEnfermedad(); track e.id) {
+                  <option [ngValue]="e.id">{{ e.nombre }}</option>
+                }
+              </select>
+              @if (errorDe('enfermedadId'); as mensaje) {
+                <div id="error-enfermedadId" class="invalid-feedback">{{ mensaje }}</div>
+              }
+            </div>
+          }
+
+          <div class="col-12">
+            <label for="objetivo" class="form-label">Objetivo</label>
+            <textarea id="objetivo" class="form-control" rows="2" formControlName="objetivo"
+                      [class.is-invalid]="!!errorDe('objetivo')"
+                      [attr.aria-describedby]="errorDe('objetivo') ? 'error-objetivo' : null"></textarea>
+            @if (errorDe('objetivo'); as mensaje) {
+              <div id="error-objetivo" class="invalid-feedback">{{ mensaje }}</div>
+            }
+          </div>
+
+          <div class="col-12">
+            <label for="acciones" class="form-label">Acciones</label>
+            <textarea id="acciones" class="form-control" rows="5" formControlName="acciones"
+                      placeholder="Ej.: poda sanitaria, retiro de hojas caídas, aplicación del producto cada 7 días"
+                      [class.is-invalid]="!!errorDe('acciones')"
+                      [attr.aria-describedby]="errorDe('acciones') ? 'error-acciones' : 'ayuda-acciones'"></textarea>
+            @if (errorDe('acciones'); as mensaje) {
+              <div id="error-acciones" class="invalid-feedback">{{ mensaje }}</div>
+            } @else {
+              <div id="ayuda-acciones" class="form-text">Una acción por línea. Se propusieron las recomendaciones de la biblioteca; ajústelas a la parcela.</div>
+            }
+          </div>
+
+          <!-- Tipo de control -->
+          <fieldset class="col-12">
+            <legend class="form-label fs-6 mb-2">Tipo de control</legend>
+            <div class="tipos-control">
+              @for (t of tiposControl; track t) {
+                <label class="tipo-control" [class.elegido]="tipoControl() === t">
+                  <input type="radio" class="form-check-input" formControlName="tipoControl" [value]="t">
+                  {{ nombreTipoControl[t] }}
+                </label>
+              }
+            </div>
+          </fieldset>
+
+          @if (conProducto()) {
+            <!-- Datos del producto, tal como aparecen en la etiqueta -->
+            <fieldset class="col-12 producto">
+              <legend class="fs-6 fw-bold mb-1">Producto según la etiqueta</legend>
+              @if (conPlaguicida()) {
+                <p class="aviso-legal">
+                  <i class="bi bi-shield-check me-1" aria-hidden="true"></i>
+                  Use solo plaguicidas con registro vigente en Agrocalidad para el cultivo y respete la etiqueta
+                  (Ley Orgánica de Sanidad Agropecuaria, 2017; Decisión 804 de la CAN, 2015). Leafix no sugiere productos ni dosis.
+                </p>
+              }
+              <div class="row g-3">
+                <div class="col-sm-6">
+                  <label for="producto" class="form-label">Nombre comercial @if (!conPlaguicida()) { <span class="opcional">(opcional)</span> }</label>
+                  <input id="producto" class="form-control" formControlName="producto" maxlength="120"
+                         [class.is-invalid]="!!errorDe('producto')" [attr.aria-describedby]="errorDe('producto') ? 'error-producto' : null">
+                  @if (errorDe('producto'); as mensaje) { <div id="error-producto" class="invalid-feedback">{{ mensaje }}</div> }
+                </div>
+                <div class="col-sm-6">
+                  <label for="ingredienteActivo" class="form-label">Ingrediente activo @if (!conPlaguicida()) { <span class="opcional">(opcional)</span> }</label>
+                  <input id="ingredienteActivo" class="form-control" formControlName="ingredienteActivo" maxlength="120"
+                         [class.is-invalid]="!!errorDe('ingredienteActivo')" [attr.aria-describedby]="errorDe('ingredienteActivo') ? 'error-ingredienteActivo' : null">
+                  @if (errorDe('ingredienteActivo'); as mensaje) { <div id="error-ingredienteActivo" class="invalid-feedback">{{ mensaje }}</div> }
+                </div>
+                <div class="col-sm-6">
+                  <label for="registroAgrocalidad" class="form-label">Registro en Agrocalidad @if (!conPlaguicida()) { <span class="opcional">(opcional)</span> }</label>
+                  <input id="registroAgrocalidad" class="form-control" formControlName="registroAgrocalidad" maxlength="40"
+                         [class.is-invalid]="!!errorDe('registroAgrocalidad')" [attr.aria-describedby]="errorDe('registroAgrocalidad') ? 'error-registroAgrocalidad' : 'ayuda-registro'">
+                  @if (errorDe('registroAgrocalidad'); as mensaje) { <div id="error-registroAgrocalidad" class="invalid-feedback">{{ mensaje }}</div> }
+                  @else { <div id="ayuda-registro" class="form-text">Aparece en la etiqueta del producto.</div> }
+                </div>
+                <div class="col-sm-6">
+                  <label for="dosis" class="form-label">Dosis de etiqueta @if (!conPlaguicida()) { <span class="opcional">(opcional)</span> }</label>
+                  <input id="dosis" class="form-control" formControlName="dosis" maxlength="80" placeholder="Ej.: 2 g por litro de agua"
+                         [class.is-invalid]="!!errorDe('dosis')" [attr.aria-describedby]="errorDe('dosis') ? 'error-dosis' : null">
+                  @if (errorDe('dosis'); as mensaje) { <div id="error-dosis" class="invalid-feedback">{{ mensaje }}</div> }
+                </div>
+                <div class="col-sm-6">
+                  <label for="carenciaDias" class="form-label">Periodo de carencia (días) @if (!conPlaguicida()) { <span class="opcional">(opcional)</span> }</label>
+                  <input id="carenciaDias" class="form-control" formControlName="carenciaDias" inputmode="numeric"
+                         [class.is-invalid]="!!errorDe('carenciaDias')" [attr.aria-describedby]="errorDe('carenciaDias') ? 'error-carenciaDias' : 'ayuda-carencia'">
+                  @if (errorDe('carenciaDias'); as mensaje) { <div id="error-carenciaDias" class="invalid-feedback">{{ mensaje }}</div> }
+                  @else { <div id="ayuda-carencia" class="form-text">Días entre la última aplicación y la cosecha.</div> }
+                </div>
+                <div class="col-sm-6">
+                  <label for="reingresoHoras" class="form-label">Reingreso al lote (horas) <span class="opcional">(opcional)</span></label>
+                  <input id="reingresoHoras" class="form-control" formControlName="reingresoHoras" inputmode="numeric"
+                         [class.is-invalid]="!!errorDe('reingresoHoras')" [attr.aria-describedby]="errorDe('reingresoHoras') ? 'error-reingresoHoras' : null">
+                  @if (errorDe('reingresoHoras'); as mensaje) { <div id="error-reingresoHoras" class="invalid-feedback">{{ mensaje }}</div> }
+                </div>
+                <div class="col-12">
+                  <label for="epp" class="form-label">Equipo de protección personal <span class="opcional">(recomendado)</span></label>
+                  <input id="epp" class="form-control" formControlName="epp" placeholder="Ej.: guantes de nitrilo, mascarilla, gafas, overol">
+                </div>
+              </div>
+            </fieldset>
+          }
+
+          <div class="col-sm-6">
+            <label for="fechaInicio" class="form-label">Fecha de inicio</label>
+            <input id="fechaInicio" type="date" class="form-control" formControlName="fechaInicio"
+                   [class.is-invalid]="!!errorDe('fechaInicio')"
+                   [attr.aria-describedby]="errorDe('fechaInicio') ? 'error-fechaInicio' : null">
+            @if (errorDe('fechaInicio'); as mensaje) {
+              <div id="error-fechaInicio" class="invalid-feedback">{{ mensaje }}</div>
+            }
+          </div>
+
+          <div class="col-sm-6">
+            <label for="fechaFin" class="form-label">Fin previsto <span class="opcional">(opcional)</span></label>
+            <input id="fechaFin" type="date" class="form-control" formControlName="fechaFin"
+                   [min]="formulario.controls.fechaInicio.value"
+                   [class.is-invalid]="!!errorDe('fechaFin')"
+                   [attr.aria-describedby]="errorDe('fechaFin') ? 'error-fechaFin' : null">
+            @if (errorDe('fechaFin'); as mensaje) {
+              <div id="error-fechaFin" class="invalid-feedback">{{ mensaje }}</div>
+            }
+          </div>
+        </div>
+      </div>
+
+      <div class="acciones-formulario">
+        <button type="submit" class="btn btn-agv" [disabled]="guardando()">
+          @if (guardando()) {
+            <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Guardando
+          } @else {
+            {{ esEdicion ? 'Guardar cambios' : 'Crear tratamiento' }}
+          }
+        </button>
+        <a [routerLink]="volver()" class="btn btn-outline-secondary">Cancelar</a>
+      </div>
+    </form>
+  }
+</div>

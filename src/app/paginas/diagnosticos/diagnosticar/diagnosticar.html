@@ -1,0 +1,71 @@
+<div class="contenedor">
+  <header class="mb-4">
+    <h1 class="titulo-pagina">Diagnosticar una hoja</h1>
+    <p class="subtitulo">Elija la parcela, tome una foto de la hoja y el modelo indicará qué enfermedad tiene.</p>
+  </header>
+
+  <!-- 1. Dónde se tomó la foto -->
+  <section class="panel-blanco bloque" aria-labelledby="paso-lugar">
+    <h2 id="paso-lugar">¿De qué parcela es la hoja?</h2>
+    <app-selector-parcela [parcelaInicial]="parcelaInicial" [deshabilitado]="enviando()"
+                          (parcelaCambiada)="parcelaId.set($event)" />
+  </section>
+
+  <!-- 2. La foto -->
+  <section class="panel-blanco bloque" aria-labelledby="paso-foto">
+    <h2 id="paso-foto">Foto de la hoja</h2>
+
+    @if (vistaPrevia(); as url) {
+      <div class="vista">
+        <img [src]="url" alt="Foto de la hoja que se va a analizar">
+        <div class="vista-acciones">
+          <span class="texto-tenue small">{{ archivo()?.name }}</span>
+          <button type="button" class="btn btn-sm btn-outline-secondary" (click)="quitarFoto()" [disabled]="enviando()">Cambiar foto</button>
+        </div>
+      </div>
+    } @else {
+      <!-- capture="environment" abre la cámara trasera en el celular; en el computador abre el explorador -->
+      <label class="zona-foto" for="foto">
+        <i class="bi bi-camera" aria-hidden="true"></i>
+        <span class="zona-titulo">Tomar o elegir una foto</span>
+        <span class="texto-tenue small">JPG o PNG, hasta 10 MB</span>
+      </label>
+      <input id="foto" type="file" class="visually-hidden" accept="image/jpeg,image/png" capture="environment"
+             (change)="elegirFoto($event)" [attr.aria-describedby]="errorArchivo() ? 'error-foto' : 'consejos-foto'">
+    }
+
+    @if (errorArchivo()) {
+      <p id="error-foto" class="text-danger mt-2 mb-0" role="alert">{{ errorArchivo() }}</p>
+    }
+
+    <ul id="consejos-foto" class="consejos">
+      <li>Una sola hoja, que ocupe casi toda la foto.</li>
+      <li>Con buena luz, sin sombras fuertes ni flash directo.</li>
+      <li>Enfocada: espere a que la cámara enfoque antes de tomarla.</li>
+    </ul>
+  </section>
+
+  @if (errorEnvio()) {
+    <div class="alert alert-danger" role="alert">
+      <p class="mb-0 fw-bold">{{ errorEnvio() }}</p>
+      @if (problemas().length > 0) {
+        <ul class="mb-0 mt-2">
+          @for (p of problemas(); track $index) { <li>{{ p }}</li> }
+        </ul>
+      }
+    </div>
+  }
+
+  <div class="acciones-formulario">
+    <button type="button" class="btn btn-agv btn-lg" [disabled]="!listo()" (click)="enviar()">
+      @if (enviando()) {
+        <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Analizando la hoja
+      } @else {
+        Analizar hoja
+      }
+    </button>
+  </div>
+  @if (enviando()) {
+    <p class="texto-tenue mt-2" role="status">El modelo está revisando la foto; puede tardar unos segundos.</p>
+  }
+</div>

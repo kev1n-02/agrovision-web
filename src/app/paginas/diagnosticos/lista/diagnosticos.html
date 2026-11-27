@@ -1,0 +1,67 @@
+<header class="encabezado-pagina">
+  <div>
+    <h1 class="titulo-pagina">Diagnósticos</h1>
+    <p class="subtitulo">Fotos analizadas por el modelo y su revisión por un técnico.</p>
+  </div>
+  <a routerLink="/diagnosticar" class="btn btn-agv">
+    <i class="bi bi-camera me-1" aria-hidden="true"></i>Diagnosticar
+  </a>
+</header>
+
+<div class="barra-filtros">
+  <div>
+    <label for="filtro-estado" class="form-label">Estado</label>
+    <select id="filtro-estado" class="form-select" (change)="cambiarEstado($event)">
+      @for (e of estados; track e.valor) {
+        <option [value]="e.valor" [selected]="e.valor === estado()">{{ e.texto }}</option>
+      }
+    </select>
+  </div>
+  <div>
+    <label for="filtro-periodo" class="form-label">Periodo</label>
+    <select id="filtro-periodo" class="form-select" (change)="cambiarPeriodo($event)">
+      @for (p of periodos; track p.dias) {
+        <option [value]="p.dias" [selected]="p.dias === dias()">{{ p.texto }}</option>
+      }
+    </select>
+  </div>
+</div>
+
+@if (cargando()) {
+  <p class="texto-tenue" role="status"><span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Cargando diagnósticos</p>
+} @else if (error()) {
+  <div class="alert alert-danger d-flex flex-wrap align-items-center gap-3" role="alert">
+    <span>{{ error() }}</span>
+    <button type="button" class="btn btn-sm btn-outline-danger" (click)="cargar()">Reintentar</button>
+  </div>
+} @else if (lista().length === 0) {
+  <div class="panel-blanco"><p class="vacio-texto">No hay diagnósticos con estos filtros.</p></div>
+} @else {
+  <table class="tabla-agv">
+    <thead>
+      <tr>
+        <th scope="col">Resultado</th>
+        <th scope="col">Finca y parcela</th>
+        <th scope="col" class="numero">Confianza</th>
+        <th scope="col">Estado</th>
+        <th scope="col">Fecha</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (d of lista(); track d.id) {
+        <tr class="con-enlace" (click)="abrir(d.id)">
+          <td class="sin-etiqueta">
+            <span class="punto-enfermedad" [style.background]="colorEnfermedad(enfermedadFinal(d).codigo)" aria-hidden="true"></span>
+            <a [routerLink]="['/diagnosticos', d.id]" class="principal" (click)="$event.stopPropagation()">{{ enfermedadFinal(d).nombre }}</a>
+            @if (!d.concluyente) { <span class="insignia insignia-no-concluyente ms-1">No concluyente</span> }
+          </td>
+          <td data-etiqueta="Parcela">{{ d.finca }}, {{ d.parcela }}</td>
+          <td data-etiqueta="Confianza" class="numero">{{ porcentaje(d.confianza) }}</td>
+          <td data-etiqueta="Estado"><span class="insignia insignia-{{ d.estado }}">{{ nombreEstado[d.estado] }}</span></td>
+          <td data-etiqueta="Fecha">{{ fechaHora(d.fecha) }}</td>
+        </tr>
+      }
+    </tbody>
+  </table>
+  <p class="texto-tenue mt-2 small">{{ resumen() }}</p>
+}

@@ -1,0 +1,111 @@
+<div class="formulario-pagina">
+  <nav aria-label="Ruta de navegación">
+    <ol class="migas">
+      <li><a routerLink="/biblioteca" [queryParams]="{ pestana: 'referencias' }">{{ nombreBiblioteca }}</a></li>
+      <li aria-current="page">{{ esEdicion ? 'Editar referencia' : 'Nueva referencia' }}</li>
+    </ol>
+  </nav>
+
+  <header class="mb-4">
+    <h1 class="titulo-pagina">{{ esEdicion ? 'Editar referencia' : 'Nueva referencia' }}</h1>
+    <p class="subtitulo">Registre solo fuentes que se puedan comprobar: con DOI o con el enlace oficial.</p>
+  </header>
+
+  @if (cargando()) {
+    <p class="texto-tenue" role="status"><span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Cargando</p>
+  } @else {
+    <form [formGroup]="formulario" (ngSubmit)="guardar()" novalidate>
+      <div class="panel-blanco">
+        @if (errorGeneral()) { <div class="alert alert-danger py-2" role="alert">{{ errorGeneral() }}</div> }
+        <div class="row g-3">
+          <div class="col-sm-6">
+            <label for="tipo" class="form-label">Tipo de fuente</label>
+            <select id="tipo" class="form-select" formControlName="tipo">
+              @for (t of tipos; track t) { <option [value]="t">{{ nombreTipo[t] }}</option> }
+            </select>
+          </div>
+          <div class="col-sm-6">
+            <label for="codigo" class="form-label">Código</label>
+            <input id="codigo" class="form-control" formControlName="codigo" placeholder="ej.: thapa2020"
+                   [class.is-invalid]="!!errorDe('codigo')" [attr.aria-describedby]="errorDe('codigo') ? 'e-codigo' : 'a-codigo'">
+            @if (errorDe('codigo'); as m) { <div id="e-codigo" class="invalid-feedback">{{ m }}</div> }
+            @else { <div id="a-codigo" class="form-text">Identificador corto, sin espacios: apellido y año.</div> }
+          </div>
+
+          <div class="col-12">
+            <label for="autores" class="form-label">Autores</label>
+            <input id="autores" class="form-control" formControlName="autores" placeholder="Apellido, A. B., Apellido, C., & Apellido, D."
+                   [class.is-invalid]="!!errorDe('autores')" [attr.aria-describedby]="errorDe('autores') ? 'e-autores' : 'a-autores'">
+            @if (errorDe('autores'); as m) { <div id="e-autores" class="invalid-feedback">{{ m }}</div> }
+            @else { <div id="a-autores" class="form-text">Formato APA. Si no hay autor, escriba la institución.</div> }
+          </div>
+
+          <div class="col-sm-3">
+            <label for="anio" class="form-label">Año <span class="opcional">(opcional)</span></label>
+            <input id="anio" class="form-control" formControlName="anio" inputmode="numeric" maxlength="4"
+                   [class.is-invalid]="!!errorDe('anio')" [attr.aria-describedby]="errorDe('anio') ? 'e-anio' : 'a-anio'">
+            @if (errorDe('anio'); as m) { <div id="e-anio" class="invalid-feedback">{{ m }}</div> }
+            @else { <div id="a-anio" class="form-text">Vacío = sin fecha (s. f.).</div> }
+          </div>
+          <div class="col-sm-9">
+            <label for="titulo" class="form-label">Título</label>
+            <input id="titulo" class="form-control" formControlName="titulo"
+                   [class.is-invalid]="!!errorDe('titulo')" [attr.aria-describedby]="errorDe('titulo') ? 'e-titulo' : null">
+            @if (errorDe('titulo'); as m) { <div id="e-titulo" class="invalid-feedback">{{ m }}</div> }
+          </div>
+
+          <div class="col-12">
+            <label for="publicacion" class="form-label">Publicación</label>
+            <input id="publicacion" class="form-control" formControlName="publicacion" placeholder="Revista, 8(9), e11390  ·  Editorial  ·  Institución"
+                   [class.is-invalid]="!!errorDe('publicacion')" [attr.aria-describedby]="errorDe('publicacion') ? 'e-publicacion' : 'a-publicacion'">
+            @if (errorDe('publicacion'); as m) { <div id="e-publicacion" class="invalid-feedback">{{ m }}</div> }
+            @else { <div id="a-publicacion" class="form-text">Artículo: revista, volumen(número), páginas. Guía o norma: la institución.</div> }
+          </div>
+
+          <div class="col-sm-6">
+            <label for="doi" class="form-label">DOI <span class="opcional">(si tiene)</span></label>
+            <input id="doi" class="form-control" formControlName="doi" placeholder="10.1002/aps3.11390"
+                   [class.is-invalid]="!!errorDe('doi')" [attr.aria-describedby]="errorDe('doi') ? 'e-doi' : null">
+            @if (errorDe('doi'); as m) { <div id="e-doi" class="invalid-feedback">{{ m }}</div> }
+          </div>
+          <div class="col-sm-6">
+            <label for="url" class="form-label">Enlace <span class="opcional">(si no tiene DOI)</span></label>
+            <input id="url" class="form-control" formControlName="url" placeholder="https://"
+                   [class.is-invalid]="!!errorDe('url')" [attr.aria-describedby]="errorDe('url') ? 'e-url' : null">
+            @if (errorDe('url'); as m) { <div id="e-url" class="invalid-feedback">{{ m }}</div> }
+          </div>
+
+          <div class="col-sm-6">
+            <label for="citaCorta" class="form-label">Cita en el texto</label>
+            <input id="citaCorta" class="form-control" formControlName="citaCorta" placeholder="Thapa et al. (2020)"
+                   [class.is-invalid]="!!errorDe('citaCorta')" [attr.aria-describedby]="errorDe('citaCorta') ? 'e-citaCorta' : null">
+            @if (errorDe('citaCorta'); as m) { <div id="e-citaCorta" class="invalid-feedback">{{ m }}</div> }
+          </div>
+          @if (esArticulo()) {
+            <div class="col-sm-6 d-flex align-items-end">
+              <div class="form-check mb-2">
+                <input id="revisadaPares" type="checkbox" class="form-check-input" formControlName="revisadaPares">
+                <label for="revisadaPares" class="form-check-label">Publicado en una revista con revisión por pares</label>
+              </div>
+            </div>
+          }
+        </div>
+
+        @if (vistaPrevia()) {
+          <div class="vista-previa mt-4" aria-live="polite">
+            <span class="texto-tenue small d-block mb-1">Así se verá en la bibliografía (APA 7):</span>
+            <p class="mb-0">{{ vistaPrevia() }}</p>
+          </div>
+        }
+      </div>
+
+      <div class="acciones-formulario">
+        <button type="submit" class="btn btn-agv" [disabled]="guardando()">
+          @if (guardando()) { <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Guardando }
+          @else { {{ esEdicion ? 'Guardar cambios' : 'Registrar referencia' }} }
+        </button>
+        <a routerLink="/biblioteca" [queryParams]="{ pestana: 'referencias' }" class="btn btn-outline-secondary">Cancelar</a>
+      </div>
+    </form>
+  }
+</div>

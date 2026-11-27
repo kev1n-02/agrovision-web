@@ -1,0 +1,120 @@
+/* Computador: foto a la izquierda (fija al bajar) y resultado a la derecha */
+.diseno {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: 2.25rem;
+  align-items: start;
+}
+
+/* ---------- Foto ---------- */
+.foto { position: sticky; top: 1.5rem; margin: 0; padding: .6rem; border-radius: 1rem; }
+.foto img {
+  display: block;
+  width: 100%;
+  max-height: 72vh;
+  object-fit: contain;
+  border-radius: .7rem;
+  background: #16221a;
+}
+.foto-aviso { padding: 3rem 1rem; text-align: center; color: var(--agv-tenue); margin: 0; }
+.foto figcaption { display: flex; flex-direction: column; gap: .15rem; padding: .75rem .4rem .3rem; font-size: .92rem; }
+.foto figcaption span { color: var(--agv-tenue); }
+
+/* ---------- Resultado: lo más importante de la página ---------- */
+.resultado { margin-bottom: 1.5rem; }
+.resultado-etiqueta { color: var(--agv-tenue); margin: 0 0 .15rem; }
+.resultado-nombre {
+  display: flex;
+  align-items: center;
+  font-family: var(--fuente-titulos);
+  font-size: 2.7rem;
+  font-weight: 600;
+  letter-spacing: -.02em;
+  line-height: 1.1;
+  margin: 0 0 1rem;
+}
+.punto-enfermedad.grande { width: 1.15rem; height: 1.15rem; margin-right: .7rem; }
+
+.resultado-datos { display: flex; flex-wrap: wrap; align-items: flex-end; gap: .75rem 1.25rem; margin-bottom: .4rem; }
+
+/* Medidor de confianza: cifra grande y una barra delgada debajo */
+.medidor { display: grid; grid-template-columns: auto 1fr; align-items: baseline; column-gap: .6rem; min-width: 15rem; }
+.medidor-cifra { font-family: var(--fuente-titulos); font-size: 1.9rem; font-weight: 600; line-height: 1; font-variant-numeric: tabular-nums; }
+.medidor-texto { color: var(--agv-tenue); font-size: .9rem; }
+.medidor-barra { grid-column: 1 / -1; height: .4rem; margin-top: .45rem; border-radius: 999px; background: #e7ebe3; overflow: hidden; }
+.medidor-barra span { display: block; height: 100%; border-radius: inherit; }
+
+/* ---------- Probabilidades ---------- */
+/* Cabecera de bloque con su etiqueta de origen a la derecha */
+.bloque-cabecera { display: flex; align-items: center; justify-content: space-between; gap: .75rem; flex-wrap: wrap; margin-bottom: .5rem; }
+.bloque-cabecera h2 { margin: 0; }
+.subtitulo-grafico { font-size: .95rem; font-weight: 700; margin: 1.4rem 0 .7rem; color: var(--agv-corteza); }
+.bloque-cabecera + .subtitulo-grafico { margin-top: .6rem; }
+
+/* Dos gráficos de clima, uno junto al otro en pantallas anchas */
+.clima-graficos { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.25rem; margin: 1rem 0; }
+
+/* ---------- Clima antes de la foto ---------- */
+.clima-cabecera { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .25rem 1rem; margin-bottom: 1rem; }
+.clima-cabecera h2 { margin: 0; }
+
+/* Lectura conjunta: color e ícono según lo que dice el clima */
+.lectura {
+  display: flex;
+  gap: .8rem;
+  align-items: flex-start;
+  padding: .85rem 1rem;
+  border-radius: .7rem;
+  margin-bottom: 1.1rem;
+  border: 1px solid transparent;
+}
+.lectura .bi { font-size: 1.3rem; line-height: 1.2; }
+.lectura-respalda, .lectura-tranquilo { background: var(--agv-hoja-clara); border-color: #c9dfbf; color: var(--agv-hoja-oscura); }
+.lectura-atencion { background: #fbf1d9; border-color: #ecd59a; color: #5e4307; }
+.lectura-neutro { background: var(--agv-fondo); border-color: var(--agv-borde); }
+
+/* Cuatro datos del clima con su rango */
+.clima-cifras {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .75rem;
+  margin: 0 0 1rem;
+}
+.clima-cifras > div { padding: .8rem .9rem; border-radius: .7rem; background: var(--agv-fondo); }
+.clima-cifras dt { display: flex; align-items: center; gap: .35rem; font-weight: 400; font-size: .86rem; color: var(--agv-tenue); }
+.clima-cifras dt .bi { color: var(--agv-hoja); }
+.clima-cifras dd {
+  margin: .2rem 0 .1rem;
+  font-family: var(--fuente-titulos);
+  font-size: 1.7rem;
+  font-weight: 600;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+.clima-cifras dd small { font-family: var(--bs-body-font-family); font-size: .9rem; font-weight: 400; color: var(--agv-tenue); }
+.rango { font-size: .82rem; color: var(--agv-tenue); }
+
+.umbral { padding-left: .9rem; border-left: 3px solid var(--agv-hoja); }
+
+.clima-vacio { text-align: center; padding: 1rem .5rem; color: var(--agv-tenue); }
+.clima-vacio .bi { display: block; font-size: 1.8rem; margin-bottom: .4rem; }
+.clima-vacio p { max-width: 44ch; margin-inline: auto; }
+
+/* ---------- Recomendaciones y revisión ---------- */
+.tipo-recomendacion { font-size: 1rem; font-weight: 700; margin: 1rem 0 .4rem; }
+.tipo-recomendacion:first-of-type { margin-top: 0; }
+.recomendaciones { margin: 0; padding-left: 1.2rem; }
+.recomendaciones li { margin-bottom: .45rem; }
+.fuente { display: flex; align-items: center; flex-wrap: wrap; gap: .4rem; margin-top: .2rem; font-size: .85rem; color: var(--agv-tenue); }
+.aporte { display: block; margin-top: .3rem; padding: .4rem .6rem; border-left: 3px solid var(--agv-hoja); background: var(--agv-hoja-clara); border-radius: 0 6px 6px 0; font-size: .88rem; }
+
+.revision fieldset { margin: 0; }
+
+.aviso { font-size: .85rem; color: var(--agv-tenue); margin-top: .5rem; }
+
+@media (max-width: 991.98px) {
+  .diseno { grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }
+  .foto { position: static; }
+  .foto img { max-height: 40vh; }
+  .resultado-nombre { font-size: 2rem; }
+}

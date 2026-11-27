@@ -1,0 +1,76 @@
+/* ---------- Estado vacío ---------- */
+.vacio {
+  padding: 2.5rem 1.5rem;
+  text-align: center;
+}
+.vacio .bi { font-size: 2.4rem; color: var(--agv-hoja); }
+.vacio h2 { font-size: 1.2rem; font-weight: 700; margin: .5rem 0; }
+.vacio p { color: var(--agv-tenue); max-width: 44ch; margin: 0 auto 1.25rem; }
+
+/* ---------- Búsqueda y filtro ---------- */
+.filtros {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .75rem 1.5rem;
+  margin-bottom: 1rem;
+}
+.buscador { position: relative; flex: 1 1 18rem; max-width: 28rem; }
+.buscador .bi {
+  position: absolute;
+  left: .85rem;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--agv-tenue);
+}
+.buscador .form-control { padding-left: 2.4rem; }
+
+/* ---------- Lista: filas tipo tabla en computador ---------- */
+.lista { list-style: none; padding: 0; margin: 0; overflow: hidden; }
+
+.cabecera, .fila {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) 7rem 1.25rem;
+  gap: 1rem;
+  align-items: center;
+  padding: .85rem 1.1rem;
+}
+.con-propietario .cabecera,
+.con-propietario .fila { grid-template-columns: minmax(0, 2fr) 7rem minmax(0, 1.3fr) 1.25rem; }
+
+.cabecera {
+  font-size: .85rem;
+  color: var(--agv-tenue);
+  border-bottom: 1px solid var(--agv-borde);
+  padding-top: .6rem;
+  padding-bottom: .6rem;
+}
+
+.lista li + li .fila { border-top: 1px solid var(--agv-borde); }
+.lista .cabecera + li .fila { border-top: 0; }
+
+.fila { color: inherit; text-decoration: none; }
+.fila:hover { background: var(--agv-hoja-clara); }
+.fila.inactiva .nombre, .fila.inactiva .dato { color: var(--agv-tenue); }
+
+.principal { display: flex; flex-direction: column; min-width: 0; }
+.nombre { font-weight: 700; font-size: 1.05rem; }
+.ubicacion { color: var(--agv-tenue); font-size: .92rem; }
+.dato { font-variant-numeric: tabular-nums; }
+.dato-etiqueta { display: none; }
+.flecha { color: var(--agv-tenue); }
+
+/* ---------- Celular: cada finca en un bloque ---------- */
+@media (max-width: 767.98px) {
+  .cabecera { display: none; }
+
+  .fila, .con-propietario .fila {
+    grid-template-columns: minmax(0, 1fr) 1.25rem;
+    gap: .2rem .75rem;
+  }
+  .principal { grid-column: 1; }
+  .flecha { grid-column: 2; grid-row: 1 / span 3; }
+  .dato { grid-column: 1; font-size: .92rem; }
+  .dato-etiqueta { display: inline; color: var(--agv-tenue); margin-right: .3rem; }
+  .dato-etiqueta::after { content: ':'; }
+}

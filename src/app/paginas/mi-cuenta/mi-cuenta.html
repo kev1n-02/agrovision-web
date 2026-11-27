@@ -1,0 +1,51 @@
+<div class="formulario-pagina">
+  <header class="mb-4">
+    <h1 class="titulo-pagina">Mi cuenta</h1>
+  </header>
+
+  @if (perfil(); as u) {
+    <section class="panel-blanco bloque" aria-labelledby="titulo-datos">
+      <h2 id="titulo-datos">Mis datos</h2>
+      <dl class="datos-grilla">
+        <div><dt>Nombres</dt><dd>{{ u.nombres }}</dd></div>
+        <div><dt>Cédula</dt><dd>{{ u.cedula }}</dd></div>
+        <div><dt>Correo</dt><dd>{{ u.correo }}</dd></div>
+        <div><dt>Rol</dt><dd>{{ nombreRol[u.rol] }}</dd></div>
+      </dl>
+      <p class="texto-tenue small mt-3 mb-0">Para cambiar sus datos, pida ayuda al administrador.</p>
+    </section>
+  }
+
+  <form [formGroup]="formulario" (ngSubmit)="cambiar()" class="panel-blanco bloque" novalidate>
+    <h2>Cambiar contraseña</h2>
+    @if (errorGeneral()) { <div class="alert alert-danger py-2" role="alert">{{ errorGeneral() }}</div> }
+    <div class="row g-3">
+      <div class="col-12">
+        <label for="actual" class="form-label fw-bold">Contraseña actual</label>
+        <input id="actual" class="form-control" formControlName="actual" autocomplete="current-password" [type]="ver() ? 'text' : 'password'"
+               [class.is-invalid]="!!errorDe('actual')" [attr.aria-describedby]="errorDe('actual') ? 'e-actual' : null">
+        @if (errorDe('actual'); as m) { <div id="e-actual" class="invalid-feedback">{{ m }}</div> }
+      </div>
+      <div class="col-sm-6">
+        <label for="nueva" class="form-label fw-bold">Contraseña nueva</label>
+        <input id="nueva" class="form-control" formControlName="nueva" autocomplete="new-password" [type]="ver() ? 'text' : 'password'"
+               [class.is-invalid]="!!errorDe('nueva')" [attr.aria-describedby]="errorDe('nueva') ? 'e-nueva' : 'a-nueva'">
+        @if (errorDe('nueva'); as m) { <div id="e-nueva" class="invalid-feedback">{{ m }}</div> }
+        @else { <div id="a-nueva" class="form-text">Mínimo 8 caracteres, con letras y números.</div> }
+      </div>
+      <div class="col-sm-6">
+        <label for="repetir" class="form-label fw-bold">Repita la nueva</label>
+        <input id="repetir" class="form-control" formControlName="repetir" autocomplete="new-password" [type]="ver() ? 'text' : 'password'"
+               [class.is-invalid]="!!errorDe('repetir')" [attr.aria-describedby]="errorDe('repetir') ? 'e-repetir' : null">
+        @if (errorDe('repetir'); as m) { <div id="e-repetir" class="invalid-feedback">{{ m }}</div> }
+      </div>
+      <div class="col-12">
+        <div class="form-check">
+          <input id="ver" type="checkbox" class="form-check-input" [checked]="ver()" (change)="ver.set(!ver())">
+          <label for="ver" class="form-check-label">Mostrar contraseñas</label>
+        </div>
+      </div>
+    </div>
+    <button type="submit" class="btn btn-agv mt-3" [disabled]="guardando()">Cambiar contraseña</button>
+  </form>
+</div>

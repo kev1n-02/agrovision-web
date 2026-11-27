@@ -2,6 +2,11 @@
 // Servicio de sesión.
 // - Inicia sesión contra la API y guarda el token en sessionStorage
 //   (se borra al cerrar el navegador).
+// - Guarda lo MÍNIMO del usuario (id, nombres, rol y si debe cambiar la
+//   contraseña): la cédula y el correo no se guardan en el navegador.
+// - Lo guardado va codificado en Base64 (como en el sistema de ventas).
+//   Base64 NO es cifrado: solo evita que se lea a simple vista en F12.
+//   La protección real está en la API, que revisa token y rol siempre.
 // - Expone el usuario conectado como "signal": cualquier pantalla que lo
 //   use se actualiza sola cuando cambia.
 // =====================================================================
@@ -10,10 +15,28 @@ import { HttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { Observable, map } from 'rxjs';
 import { API_URL } from '../config';
-import { Respuesta, Rol, Usuario } from '../modelos';
+import { Respuesta, Rol, Usuario, UsuarioSesion } from '../modelos';
 
-const CLAVE_TOKEN = 'agv_token';
-const CLAVE_USUARIO = 'agv_usuario';
+const CLAVE_TOKEN = 'agv_s';
+const CLAVE_USUARIO = 'agv_u';
+
+/** Motivos por los que se cierra la sesión sin que el usuario lo pida. */
+export type MotivoCierre = 'expirada' | 'inactividad';
+
+/** Texto → Base64. Pasa por UTF-8 para que las tildes y la ñ no fallen. */
+function aBase64(texto: string): string {
+  const bytes = new TextEncoder().encode(texto);
+  let binario = '';
+  bytes.forEach((b) => (binario += String.fromCharCode(b)));
+  return btoa(binario);
+}
+
+/** Base64 → texto (lo contrario de aBase64). */
+function deBase64(codificado: string): string {
+  const binario = atob(codificado);
+  const bytes = Uint8Array.from(binario, (c) => c.charCodeAt(0));
+  return new TextDecoder().decode(bytes);
+}
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
@@ -21,7 +44,7 @@ export class AuthService {
   private readonly router = inject(Router);
 
   /** Usuario conectado (null si no hay sesión). */
-  readonly usuario = signal<Usuario | null>(this.leerUsuarioGuardado());
+  readonly usuario = signal<UsuarioSesion | null>(this.leerUsuarioGuardado());
 
   /**
    * true si hay usuario y su token sigue vigente.
@@ -34,21 +57,36 @@ export class AuthService {
   /** Primer nombre, para el saludo. */
   readonly primerNombre = computed(() => this.usuario()?.nombres.split(' ')[0] ?? '');
 
-  iniciarSesion(correo: string, contrasena: string): Observable<Usuario> {
+  /** true si entró con una contraseña temporal y todavía no la cambia. */
+  readonly debeCambiarContrasena = computed(() => this.usuario()?.debeCambiarContrasena === true);
+
+  iniciarSesion(correo: string, contrasena: string): Observable<UsuarioSesion> {
     return this.http
       .post<Respuesta<{ token: string; usuario: Usuario }>>(`${API_URL}/auth/login`, { correo, contrasena })
       .pipe(
         map((respuesta) => {
+          const u = respuesta.data.usuario;
+          // Solo lo necesario para la pantalla: nada de cédula ni correo.
+          const sesion: UsuarioSesion = { id: u.id, nombres: u.nombres, rol: u.rol, debeCambiarContrasena: u.debeCambiarContrasena };
           this.guardar(CLAVE_TOKEN, respuesta.data.token);
-          this.guardar(CLAVE_USUARIO, JSON.stringify(respuesta.data.usuario));
-          this.usuario.set(respuesta.data.usuario);
-          return respuesta.data.usuario;
+          this.guardar(CLAVE_USUARIO, JSON.stringify(sesion));
+          this.usuario.set(sesion);
+          return sesion;
         }),
       );
   }
 
-  /** Borra la sesión y vuelve al login. motivo='expirada' muestra un aviso. */
-  cerrarSesion(motivo?: 'expirada'): void {
+  /** Después de cambiar la contraseña temporal, la sesión sigue sin esa marca. */
+  marcarContrasenaCambiada(): void {
+    const actual = this.usuario();
+    if (!actual) return;
+    const sesion = { ...actual, debeCambiarContrasena: false };
+    this.guardar(CLAVE_USUARIO, JSON.stringify(sesion));
+    this.usuario.set(sesion);
+  }
+
+  /** Borra la sesión y vuelve al login. Con motivo, el login muestra un aviso. */
+  cerrarSesion(motivo?: MotivoCierre): void {
     this.borrar(CLAVE_TOKEN);
     this.borrar(CLAVE_USUARIO);
     this.usuario.set(null);
@@ -56,11 +94,7 @@ export class AuthService {
   }
 
   token(): string | null {
-    try {
-      return sessionStorage.getItem(CLAVE_TOKEN);
-    } catch {
-      return null; // navegación privada o almacenamiento bloqueado
-    }
+    return this.leer(CLAVE_TOKEN);
   }
 
   tieneRol(...roles: Rol[]): boolean {
@@ -86,20 +120,33 @@ export class AuthService {
     }
   }
 
-  private leerUsuarioGuardado(): Usuario | null {
+  private leerUsuarioGuardado(): UsuarioSesion | null {
+    const texto = this.leer(CLAVE_USUARIO);
     try {
-      const texto = sessionStorage.getItem(CLAVE_USUARIO);
-      return texto ? (JSON.parse(texto) as Usuario) : null;
+      return texto ? (JSON.parse(texto) as UsuarioSesion) : null;
     } catch {
       return null;
     }
   }
 
+  // ---------- sessionStorage con Base64 ----------
+  // try/catch: en navegación privada o con el almacenamiento bloqueado,
+  // la sesión dura mientras la pestaña esté abierta.
+
   private guardar(clave: string, valor: string): void {
     try {
-      sessionStorage.setItem(clave, valor);
+      sessionStorage.setItem(clave, aBase64(valor));
     } catch {
-      // Si el navegador no permite guardar, la sesión dura mientras la pestaña esté abierta.
+      // no se pudo guardar
+    }
+  }
+
+  private leer(clave: string): string | null {
+    try {
+      const guardado = sessionStorage.getItem(clave);
+      return guardado ? deBase64(guardado) : null;
+    } catch {
+      return null; // almacenamiento bloqueado o valor dañado
     }
   }
 

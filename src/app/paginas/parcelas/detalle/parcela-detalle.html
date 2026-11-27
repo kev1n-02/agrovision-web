@@ -1,0 +1,159 @@
+<nav aria-label="Ruta de navegación">
+  <ol class="migas">
+    <li><a routerLink="/fincas">Fincas</a></li>
+    <li><a [routerLink]="['/fincas', fincaId]">{{ finca()?.nombre ?? 'Finca' }}</a></li>
+    <li aria-current="page">Parcela {{ parcela()?.codigo }}</li>
+  </ol>
+</nav>
+
+@if (cargando()) {
+  <p class="texto-tenue" role="status"><span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Cargando parcela</p>
+} @else if (error()) {
+  <div class="alert alert-danger" role="alert">
+    <p class="mb-2">{{ error() }}</p>
+    <a [routerLink]="['/fincas', fincaId]" class="btn btn-sm btn-outline-danger">Volver a la finca</a>
+  </div>
+} @else {
+  @if (parcela(); as p) {
+    <header class="encabezado-pagina">
+      <div>
+        <h1 class="titulo-pagina">
+          Parcela {{ p.codigo }}
+          @if (!p.activo) { <span class="etiqueta-inactiva">Inactiva</span> }
+        </h1>
+        <p class="subtitulo">{{ p.variedad }} en {{ p.finca }}</p>
+      </div>
+      <div class="d-flex flex-wrap gap-2">
+        @if (puedeEditar()) {
+          <a [routerLink]="['/fincas', fincaId, 'parcelas', p.id, 'editar']" class="btn btn-outline-secondary">
+            <i class="bi bi-pencil me-1" aria-hidden="true"></i>Editar
+          </a>
+        }
+        @if (puedeDiagnosticar()) {
+          <a routerLink="/diagnosticar" [queryParams]="{ parcela: p.id }" class="btn btn-agv">
+            <i class="bi bi-camera me-1" aria-hidden="true"></i>Diagnosticar
+          </a>
+        }
+      </div>
+    </header>
+
+    <dl class="datos-grilla panel-blanco bloque">
+      <div><dt>Superficie</dt><dd>{{ superficie(p.superficie) }}</dd></div>
+      <div><dt>Árboles</dt><dd>{{ numero(p.numeroArboles) }}</dd></div>
+      <div><dt>Plantación</dt><dd>{{ fecha(p.fechaPlantacion) }}</dd></div>
+      <div><dt>Diagnósticos en el último año</dt><dd>{{ diagnosticos().length }}</dd></div>
+    </dl>
+
+    <!-- Pestañas -->
+    <div class="pestanas" role="tablist" aria-label="Información de la parcela">
+      @for (t of pestanas; track t.id) {
+        <button type="button" role="tab" [id]="'pestana-' + t.id" [attr.aria-selected]="pestana() === t.id"
+                [attr.aria-controls]="'panel-' + t.id" (click)="pestana.set(t.id)">
+          {{ t.texto }}@if (cuantos(t.id) !== null) { ({{ cuantos(t.id) }}) }
+        </button>
+      }
+    </div>
+
+    <div role="tabpanel" [id]="'panel-' + pestana()" [attr.aria-labelledby]="'pestana-' + pestana()">
+      @switch (pestana()) {
+        @case ('diagnosticos') {
+          @if (diagnosticos().length === 0) {
+            <div class="panel-blanco"><p class="vacio-texto">No hay diagnósticos en el último año.</p></div>
+          } @else {
+            <table class="tabla-agv">
+              <thead>
+                <tr><th scope="col">Resultado</th><th scope="col" class="numero">Confianza</th><th scope="col">Estado</th><th scope="col">Fecha</th></tr>
+              </thead>
+              <tbody>
+                @for (d of diagnosticos(); track d.id) {
+                  <tr class="con-enlace" (click)="abrir(['/diagnosticos', d.id])">
+                    <td class="sin-etiqueta">
+                      <span class="punto-enfermedad" [style.background]="colorEnfermedad(enfermedadFinal(d).codigo)" aria-hidden="true"></span>
+                      <a [routerLink]="['/diagnosticos', d.id]" class="principal" (click)="$event.stopPropagation()">{{ enfermedadFinal(d).nombre }}</a>
+                      @if (!d.concluyente) { <span class="insignia insignia-no-concluyente ms-1">No concluyente</span> }
+                    </td>
+                    <td data-etiqueta="Confianza" class="numero">{{ porcentaje(d.confianza) }}</td>
+                    <td data-etiqueta="Estado"><span class="insignia insignia-{{ d.estado }}">{{ nombreEstadoDiagnostico[d.estado] }}</span></td>
+                    <td data-etiqueta="Fecha">{{ fechaHora(d.fecha) }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          }
+        }
+
+        @case ('tratamientos') {
+          @if (esTecnico && p.activo) {
+            <div class="mb-3">
+              <a routerLink="/tratamientos/nuevo" [queryParams]="{ parcela: p.id }" class="btn btn-sm btn-agv">
+                <i class="bi bi-plus-lg me-1" aria-hidden="true"></i>Nuevo tratamiento
+              </a>
+              <span class="texto-tenue small ms-2">Para tratar lo que se vio en campo, sin diagnóstico con foto.</span>
+            </div>
+          }
+          @if (tratamientos().length === 0) {
+            <div class="panel-blanco"><p class="vacio-texto">No hay tratamientos en esta parcela.</p></div>
+          } @else {
+            <table class="tabla-agv">
+              <thead>
+                <tr><th scope="col">Enfermedad</th><th scope="col">Inicio</th><th scope="col" class="numero">Evaluaciones</th><th scope="col">Estado</th></tr>
+              </thead>
+              <tbody>
+                @for (t of tratamientos(); track t.id) {
+                  <tr class="con-enlace" (click)="abrir(['/tratamientos', t.id])">
+                    <td class="sin-etiqueta">
+                      <span class="punto-enfermedad" [style.background]="colorEnfermedad(t.codigo)" aria-hidden="true"></span>
+                      <a [routerLink]="['/tratamientos', t.id]" class="principal" (click)="$event.stopPropagation()">{{ t.enfermedad }}</a>
+                    </td>
+                    <td data-etiqueta="Inicio">{{ fecha(t.fechaInicio) }}</td>
+                    <td data-etiqueta="Evaluaciones" class="numero">{{ t.numEvaluaciones }}</td>
+                    <td data-etiqueta="Estado"><span class="insignia insignia-{{ t.estado }}">{{ nombreEstadoTratamiento[t.estado] }}</span></td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          }
+        }
+
+        @case ('informes') {
+          @if (esTecnico) {
+            <div class="mb-3">
+              <a routerLink="/informes/nuevo" [queryParams]="{ parcela: p.id }" class="btn btn-sm btn-agv">
+                <i class="bi bi-file-earmark-plus me-1" aria-hidden="true"></i>Generar informe
+              </a>
+            </div>
+          }
+          @if (informes().length === 0) {
+            <div class="panel-blanco">
+              <p class="vacio-texto">{{ esTecnico ? 'No hay informes de esta parcela.' : 'No hay informes emitidos de esta parcela.' }}</p>
+            </div>
+          } @else {
+            <table class="tabla-agv">
+              <thead>
+                <tr><th scope="col">Periodo</th><th scope="col">Enfermedad principal</th><th scope="col" class="numero">Incidencia</th><th scope="col">Estado</th></tr>
+              </thead>
+              <tbody>
+                @for (i of informes(); track i.id) {
+                  <tr class="con-enlace" (click)="abrir(['/informes', i.id])">
+                    <td class="sin-etiqueta">
+                      <a [routerLink]="['/informes', i.id]" class="principal" (click)="$event.stopPropagation()">{{ fecha(i.desde) }} al {{ fecha(i.hasta) }}</a>
+                    </td>
+                    <td data-etiqueta="Enfermedad">{{ i.enfermedad ?? 'Ninguna' }}</td>
+                    <td data-etiqueta="Incidencia" class="numero">
+                      @if (i.incidenciaInicial !== null) { {{ enPorcentaje(i.incidenciaInicial) }} → {{ enPorcentaje(i.incidenciaFinal) }} } @else { — }
+                    </td>
+                    <td data-etiqueta="Estado"><span class="insignia insignia-{{ i.estado }}">{{ nombreEstadoInforme[i.estado] }}</span></td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          }
+        }
+
+        @case ('clima') {
+          <app-parcela-clima [parcelaId]="p.id" [puedeEditar]="puedeEditar() && p.activo" />
+        }
+      }
+    </div>
+  }
+}
